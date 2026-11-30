@@ -76,6 +76,29 @@ used up, the REST limit is separate and usually still has room. Use
 `gh api repos/<owner>/<repo>/pulls/<n>` to read a PR, and
 `gh api repos/<owner>/<repo>/commits/<sha>/check-runs` for checks.
 
+## GitHub Actions billing block
+
+When the account's Actions budget is spent, GitHub refuses jobs: each fails
+within seconds, has no steps and no log, and its check-run annotation says
+"spending limit" or "account payments have failed"
+(`gh api repos/<owner>/<repo>/check-runs/<job id>/annotations`). A refused job
+says nothing about the code, and re-running it changes nothing. Keep working
+the PR to the merge gate around it:
+
+- **Review bot.** A watcher on the PS5 (`review-fallback`) runs the refused
+  Claude `review` on the owner's PRs. It sets a `review-fallback` commit status
+  within about five minutes, then posts a review that starts "Fallback
+  review". Treat that review as the bot's. If no `review-fallback` status has
+  appeared by the time the other checks finish, run one review yourself
+  (`/code-review` in Claude Code, or one reviewer delegate) and treat its
+  findings as the bot's.
+- **CI.** In repos whose `check` reads `vars.CI_RUNNER`, the PS5 runner takes
+  it over and re-runs it; wait for that run. Elsewhere, run the repo's CI
+  commands locally as proof. A required check that cannot run blocks the
+  merge: report the PR as ready but blocked on Actions minutes.
+- **Release and other jobs with secrets** stay paused until minutes return.
+  Name them in your report.
+
 ## Reviews
 
 Only act on checks and comments newer than the latest push. Verify every bot
