@@ -88,3 +88,4 @@ Borrowed skills follow their upstream sources with small recorded patches; see [
 
 - [docs/ONBOARDING.md](docs/ONBOARDING.md): set up boxes, daily use, add skills, rules and private layers, review, roll back.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the stack, the lore and the boxes fit together.
+- [docs/OUTCOMES.md](docs/OUTCOMES.md): write down what should stay true, with its proof and limits, and keep it true.
