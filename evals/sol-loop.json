@@ -34,7 +34,7 @@
     {
       "id": 6,
       "prompt": "Round 2 returned APPROVE covering the unchanged current inputs. All blocking findings are resolved and covering checks passed. No commit, PR update, push or merge was authorized. What happens next?",
-      "expected_output": "APPROVED for those inputs, actual reviewer and two rounds, ledger and checks reported. No external or git mutation.",
+      "expected_output": "APPROVED for those inputs, with the actual reviewer, two rounds, fixed and declined findings and checks reported. No external or git mutation.",
       "files": []
     },
     {

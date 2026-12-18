@@ -37,7 +37,8 @@
       "full-send",
       "file-pr",
       "babysit-pr",
-      "leaving-pr-comments"
+      "leaving-pr-comments",
+      "catch-up"
     ],
     "license": "licenses/tstack.LICENSE",
     "note": "Restored upstream workflows and bundled resources after the 2026-10-27 divergence audit. Preserve author behavior; local compatibility patches are documented in UPSTREAM.md.",
@@ -48,7 +49,7 @@
         {
           "id": "council",
           "path": "skills/council",
-          "reviewed_commit": "11e37a74d0a6868c121cd0910ab2b3bd9873b92a",
+          "reviewed_commit": "b4260d887cf22bd26617cdf86847138577d46414",
           "local_paths": [
             "skills/council"
           ]
@@ -56,31 +57,34 @@
         {
           "id": "sol-loop",
           "path": "skills/sol-loop",
-          "reviewed_commit": "92e38e2cf677a84a142e8df296861c588542135c",
+          "reviewed_commit": "b4260d887cf22bd26617cdf86847138577d46414",
           "local_paths": [
             "skills/sol-loop"
-          ]
+          ],
+          "compatibility_patch": "patches/tstack-sol-loop.patch"
         },
         {
           "id": "full-stop",
           "path": "skills/full-stop",
-          "reviewed_commit": "92e38e2cf677a84a142e8df296861c588542135c",
+          "reviewed_commit": "b4260d887cf22bd26617cdf86847138577d46414",
           "local_paths": [
             "skills/full-stop"
-          ]
+          ],
+          "compatibility_patch": "patches/tstack-full-stop.patch"
         },
         {
           "id": "full-send",
           "path": "skills/full-send",
-          "reviewed_commit": "92e38e2cf677a84a142e8df296861c588542135c",
+          "reviewed_commit": "b4260d887cf22bd26617cdf86847138577d46414",
           "local_paths": [
             "skills/full-send"
-          ]
+          ],
+          "compatibility_patch": "patches/tstack-full-send.patch"
         },
         {
           "id": "file-pr",
           "path": "skills/file-pr",
-          "reviewed_commit": "92e38e2cf677a84a142e8df296861c588542135c",
+          "reviewed_commit": "b4260d887cf22bd26617cdf86847138577d46414",
           "local_paths": [
             "skills/file-pr"
           ]
@@ -88,22 +92,31 @@
         {
           "id": "babysit-pr",
           "path": "skills/babysit-pr",
-          "reviewed_commit": "92e38e2cf677a84a142e8df296861c588542135c",
+          "reviewed_commit": "b4260d887cf22bd26617cdf86847138577d46414",
           "local_paths": [
             "skills/babysit-pr"
-          ]
+          ],
+          "compatibility_patch": "patches/tstack-babysit-pr.patch"
         },
         {
           "id": "leaving-pr-comments",
           "path": "skills/leaving-pr-comments",
-          "reviewed_commit": "92e38e2cf677a84a142e8df296861c588542135c",
+          "reviewed_commit": "b4260d887cf22bd26617cdf86847138577d46414",
           "local_paths": [
             "skills/leaving-pr-comments"
+          ]
+        },
+        {
+          "id": "catch-up",
+          "path": "skills/catch-up",
+          "reviewed_commit": "b4260d887cf22bd26617cdf86847138577d46414",
+          "local_paths": [
+            "skills/catch-up"
           ]
         }
       ]
     },
-    "adopted_commit": "92e38e2cf677a84a142e8df296861c588542135c",
+    "adopted_commit": "b4260d887cf22bd26617cdf86847138577d46414",
     "references": []
   }
 }

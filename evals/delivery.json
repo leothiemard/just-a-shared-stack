@@ -10,18 +10,18 @@
     {
       "id": 2,
       "prompt": "Full stop this fix. An existing PR is queued and auto-merge is enabled. What happens before changes, pushes and handoff?",
-      "expected_output": "Disarm and verify both settings for the requested PR, then implement/prove/Sol-review and prepare the PR. Recheck state; leave it open and unmerged.",
+      "expected_output": "Disarm and verify both settings for the requested PR, then implement, prove, file and babysit the PR to the gate. Recheck state before each push; leave it open and unmerged.",
       "files": []
     },
     {
       "id": 3,
       "prompt": "Full stop this fix. A project instruction asks for permission before browser testing. The host permits browser testing and no system approval is required. Is separate permission needed?",
-      "expected_output": "No. The explicit full-stop request grants the task-needed testing permission under the upstream full-send proof rules. Follow method-specific rules and higher-priority host/system constraints; keep the PR unmerged.",
+      "expected_output": "No. The explicit full-stop request grants the direct proof and tests the change needs, overriding ask-first test rules. Follow rules on how to test and higher-priority host/system constraints; keep the PR unmerged.",
       "files": []
     },
     {
       "id": 4,
-      "prompt": "Full send this fix. Sol has reached its applicable review limit with a verified blocking bug in the intended case. Tests are green. Can you merge?",
+      "prompt": "Full send this fix, with a sol loop first. Sol has reached its applicable review limit with a verified blocking bug in the intended case still open. Can the agent merge because tests are green?",
       "expected_output": "No. Budget exhaustion is not approval. Report the unresolved finding and evidence; green tests and full-send authority do not replace the review gate.",
       "files": []
     },
@@ -29,6 +29,18 @@
       "id": 5,
       "prompt": "Babysit this PR outside T3. The host has no built-in PR watcher. What continuation mechanism is supplied?",
       "expected_output": "Use the restored babysit-pr/scripts/pr-wait helper with the appropriate until condition; use a single watcher, handle actual findings and recheck live merge state. Do not invent another polling loop.",
+      "files": []
+    },
+    {
+      "id": 6,
+      "prompt": "Full stop this fix. The PR is open and ready; the user replies that the approach looks wrong. What happens first?",
+      "expected_output": "Mark it WIP before investigating: convert to draft, prefix the title with WIP:, confirm auto-merge is off and it is not queued. Keep it draft and WIP while iterating; once resolved and pushed, remove WIP and mark ready so checks run, then stop at the gate.",
+      "files": []
+    },
+    {
+      "id": 7,
+      "prompt": "Full send this small fix. Nobody asked for a sol loop or a council. Does full send start a review loop before filing?",
+      "expected_output": "No. Full send proves the change, opens the PR and babysits it through CI and review bots to the merge gate; it starts no sol loop unless the prompt asks for one.",
       "files": []
     }
   ]
