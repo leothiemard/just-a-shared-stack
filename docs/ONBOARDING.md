@@ -4,7 +4,7 @@ How to adopt jass for yourself. [ARCHITECTURE.md](ARCHITECTURE.md) explains the 
 
 ## The idea in five sentences
 
-The **stack** (this public repository) holds how your agents work: skills, a short block of global rules, and the `jass` CLI. The **lore** (a private git repository of Markdown that you create) holds what your agents know: project notes and logs, and cross-project lessons. Every machine (**box**) links the stack's skills, carries the rules block in its global instruction file, and keeps a clone of the lore. Agents read the lore on demand with `jass hub` and `jass recall`, record into it with the `lore` skill, and `jass sync` shares it between boxes. Work and personal knowledge live in separate lore repos (**zones**), and `jass` refuses to mix them.
+The **stack** (this public repository) holds how your agents work: skills, a short block of global rules, and the `jass` CLI. The **lore** (a private git repository of Markdown that you create) holds what your agents know: project notes and logs, and cross-project lessons. Every machine (**box**) links the stack's skills, carries the rules block in its global instruction file, and keeps a clone of the lore. Agents read the lore on demand with `jass recall`, record into it with the `lore` skill, and `jass sync` shares it between boxes. Work and personal knowledge live in separate lore repos (**zones**), and `jass` refuses to mix them.
 
 ## Requirements
 
@@ -55,8 +55,7 @@ jass sync             # share the lore
 
 You mostly do nothing. The rules block tells agents to:
 
-- run `jass hub` when they start substantial work in a project, to read its hub note;
-- run `jass recall "<query>"` when they need history, an earlier decision, something from another project or box, or when a tool keeps failing the same way;
+- run `jass recall "<query>"` when they need history, an earlier decision, a project fact the code does not hold, something from another project or box, or when a tool keeps failing the same way;
 - save decisions, root causes, gotchas and setup facts with the `lore` skill at the end of substantial work, then `jass sync`.
 
 Things you can ask for:

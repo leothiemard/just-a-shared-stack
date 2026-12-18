@@ -7,7 +7,7 @@ jass gives every machine you run coding agents on the same skills and global rul
 ## How it works
 
 - The **stack** is this public repository: skills, a short managed block of global rules, and the `jass` CLI.
-- The **lore** is a private git repository of Markdown that you create. It holds project notes, cross-project lessons and digests of past sessions.
+- The **lore** is a private git repository of Markdown that you create. It holds project notes and logs, cross-project lessons, and the session digests written before 2026-12-18.
 - A **box** is one machine. It links the stack's skills, carries the rules block in its global instruction file, keeps a clone of the lore, and has one config file, `~/.config/jass/box.json`.
 
 Agents keep running inside each project. The rules block tells them to search the lore when they need it (`jass recall`) and to record decisions and gotchas with the `lore` skill. Nothing is injected into every session, and `jass sync` shares the lore between boxes. Work and personal boxes use separate lore repositories, and `jass` refuses to mix them.
