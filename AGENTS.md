@@ -4,7 +4,7 @@ This repository is the jass stack: portable skills, global rules and the `jass` 
 
 Read a skill and its callers before editing it. Keep descriptions precise, use references for substantial conditional guidance, and preserve authorization boundaries. Avoid hardcoded checkout paths; accept project context from the caller.
 
-`skills.json` is the installation allowlist; `jass init` and `jass update` link only the names it lists. Update it when adding or removing a skill. Record third-party origins and retain license notices. Do not track the optional Tailwind documentation cache. `evals/` holds manual routing and workflow cases that record intended decisions; update them when a trigger or workflow changes.
+`skills.json` is the installation allowlist; `jass init` and `jass update` link only the names it lists. Update it when adding or removing a skill. Record third-party origins and retain license notices. `evals/` holds manual routing and workflow cases that record intended decisions; update them when a trigger or workflow changes.
 
 Preserve borrowed skills' upstream behavior and bundled resources. Limit local patches to names, supported models, harness APIs and portability. Record each patch and its reason in `UPSTREAM.md`; changes to budgets, gates, permissions or output contracts need an explicit user decision. Do not summarize an upstream workflow into a different one.
 

@@ -35,6 +35,22 @@ class InitTests(Sandbox):
         self.assertNotIn("Restore manifest", out)
         self.assertEqual(tree(self.home), before)
 
+    def test_links_to_skills_the_stack_no_longer_lists_are_removed_and_restorable(self):
+        self.ok(*INIT, "--apply")
+        root = self.home / ".claude" / "skills"
+        stack_skills = Path(os.readlink(root / "lore")).parent
+        (root / "retired-skill").symlink_to(stack_skills / "retired-skill")
+        (root / "mine").symlink_to(self.home)
+        (root / "renamed").symlink_to(stack_skills / "lore")
+        out = self.ok(*INIT, "--apply")
+        self.assertRegex(out, r"remove\s+skills .*no longer listed: retired-skill")
+        self.assertFalse(os.path.lexists(root / "retired-skill"))
+        self.assertTrue((root / "mine").is_symlink())
+        self.assertTrue((root / "renamed").is_symlink())
+        self.assertTrue((root / "lore").is_symlink())
+        self.ok("restore", self.manifest(out))
+        self.assertEqual(os.readlink(root / "retired-skill"), str(stack_skills / "retired-skill"))
+
     def test_restore_returns_previous_state(self):
         claude = self.home / ".claude"
         claude.mkdir()

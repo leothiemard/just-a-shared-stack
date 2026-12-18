@@ -57,32 +57,20 @@ It clones the stack to `~/Development/just-a-shared-stack` and runs `jass init` 
 | Skill | Purpose |
 | --- | --- |
 | lore | Recall and record shared knowledge across projects and boxes with `jass`. |
-| diagnosing-bugs | Build a red-capable feedback loop, reproduce and minimize, then diagnose and fix. |
-| blast-radius | Trace contract and downstream risks beyond a diff. |
 | council | "council": the latest flagship of three providers reviews or gives feedback, with scored code reviews and further rounds as needed. |
 | sol-loop | "sol loop": ask Sol for a bounded review and fix confirmed issues. |
-| reward-loop | "reward loop": interview to lock a goal, reward and loop, then run subagent episodes against a frozen evaluator. |
 | full-stop | "full stop": finish, prove, review and prepare a PR for the user to merge. |
 | full-send | "full send": the same workflow, with authority to merge after checks and review. |
-| grilling | Explore the complete decision tree with the user before acting. |
+| board-queue | Queue self-contained work as Vercel Board tasks that `jass board work` runs as T3 threads. |
 | overnight | Plan, pre-flight, brief and watch agent work that runs unattended, with `jass night` and `jass heavy`. |
-| handoff | Save a concise conversation handoff in the OS temporary directory. |
-| retro | Recommend improvements to the coding environment from a session retrospective. |
 | file-pr | Open a concise PR describing the problem, solution and proof. |
 | babysit-pr | Follow review and CI with the host watcher or the bundled non-T3 watcher. |
 | pr-media | Upload PR screenshots and videos through the T3 browser as GitHub attachments. |
 | leaving-pr-comments | Attribute agent-authored GitHub comments and verify the posted result. |
 | writing-for-agents | Write skills and instructions using Matt's full guide and mechanics reference. |
 | ios-sim | Test web pages in Mobile Safari on an iOS Simulator with the bundled `iosim` CLI: drive, evaluate, screenshot, record, audit; callable from boxes without a Simulator. |
-| create-verification-skill | Generate and exercise a project-local verifier and feature map. |
-| sanity-best-practices | Sanity schemas, queries, Studio and integrations. |
-| content-modeling-best-practices | Structured content architecture. |
-| portable-text-conversion | Import HTML and Markdown into Portable Text. |
-| portable-text-serialization | Render and export Portable Text. |
-| tailwind-4-docs | Tailwind v4 guidance with an optional local docs cache. |
-| seo-aeo-best-practices | Metadata, structured data and search visibility. |
 
-Borrowed skills follow their upstream sources with small recorded patches; see [UPSTREAM.md](UPSTREAM.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). blast-radius and create-verification-skill call companions from [pstack](https://github.com/cursor/plugins/tree/main/pstack), which is installed separately.
+Borrowed skills follow their upstream sources with small recorded patches; see [UPSTREAM.md](UPSTREAM.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## More
 
