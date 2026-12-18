@@ -158,7 +158,7 @@ class Store:
 
 
 def standard(path: Path) -> Store:
-    """The fixture the tests share: one thread of each kind the exporter must handle."""
+    """The fixture the tests share: three projects and one thread of each kind."""
     s = Store(path)
     s.project("p-app", "Example App", "/work/example-app")
     s.project("p-scratch", "No project", "/home/someone/.t3/scratch")

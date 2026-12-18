@@ -1,4 +1,4 @@
-"""`jass sync`: export sessions, refresh the box card, commit, pull with rebase, push."""
+"""`jass sync`: refresh the box card, commit, pull with rebase, push."""
 
 from __future__ import annotations
 
@@ -11,9 +11,7 @@ import sys
 from pathlib import Path
 
 from jass import JassError, budget, config, lore, paths
-from jass.sessions import export, sources
-
-QUICK_EXPORT_SECONDS = 6 * 3600
+from jass.sessions import t3
 
 
 def now() -> dt.datetime:
@@ -70,12 +68,8 @@ def strip_credentials(url: str) -> str:
 def box_card(cfg: dict, root: Path, total: int) -> str:
     stack = config.stack_path(cfg)
     rev = lore.git(stack, "rev-parse", "--short", "HEAD", check=False).stdout.strip() or "unknown"
-    projects = set()
-    for source in sources(cfg["sessions"]):
-        if source.available()[0]:
-            projects.update(source.projects())
     rows = []
-    for name, path in sorted(projects):
+    for name, path in sorted(set(t3.T3Store(cfg["sessions"]["t3_store"]).projects())):
         where = Path(path)
         remote = lore.git(where, "remote", "get-url", "origin", check=False).stdout.strip() if where.is_dir() else ""
         rows.append(f"| {name} | {paths.tilde(where)} | {strip_credentials(remote)} |")
@@ -87,7 +81,7 @@ def box_card(cfg: dict, root: Path, total: int) -> str:
         f"- Always-loaded context: {total} bytes (~{total // 4} tokens)",
         "", "## Projects", "",
     ]
-    lines += ["| Project | Path | Remote |", "| --- | --- | --- |", *rows] if rows else ["_No projects seen by the session sources yet._"]
+    lines += ["| Project | Path | Remote |", "| --- | --- | --- |", *rows] if rows else ["_No T3 Code projects on this box yet._"]
     return "\n".join(lines) + "\n"
 
 
@@ -100,12 +94,11 @@ def write_if_changed(path: Path, text: str) -> None:
 FIRST_PUSH_HINT = "The lore remote is empty; nothing was pushed. Publish this lore there once with: jass sync --first-push"
 
 
-def run(cfg: dict, quick: bool = False, timeout: float = 60, quiet: bool = False, first_push: bool = False, before_stop: bool = False) -> int:
-    """`before_stop`: this box is about to stop (a cloud VM after its board worker), so export every finished session
-    now instead of after `sessions.idle_minutes`, which would leave them unreadable until the box runs again. It waits
-    for another sync instead of skipping (that one may be a recall's quick sync, which exports nothing that just
-    finished) and undoes a rebase that a killed sync left, since nobody fixes the lore of a VM by hand; the caller
-    bounds the whole run with `timeout`."""
+def run(cfg: dict, timeout: float = 60, quiet: bool = False, first_push: bool = False, before_stop: bool = False) -> int:
+    """`before_stop`: this box is about to stop (a cloud VM after its board worker), so push what its agents recorded
+    now, or it stays unshared until the box runs again. It waits for another sync instead of skipping (that one may have
+    started before the last entries were written) and undoes a rebase that a killed sync left, since nobody fixes the
+    lore of a VM by hand; the caller bounds the whole run with `timeout`."""
     root = lore.open_lore(cfg)
 
     def say(message: str) -> None:
@@ -120,7 +113,7 @@ def run(cfg: dict, quick: bool = False, timeout: float = 60, quiet: bool = False
             abort_left_rebase(root, say)
         problem = lore.unfinished(root)
         if problem:
-            raise JassError(f"Sync stopped; nothing was exported, committed or pushed. {problem}")
+            raise JassError(f"Sync stopped; nothing was committed or pushed. {problem}")
         branch = current_branch(root)
         card = lore.within(root, root / "Boxes" / f"{cfg['box']}.md")
         has_origin = "origin" in lore.git(root, "remote", check=False).stdout.split()
@@ -131,12 +124,6 @@ def run(cfg: dict, quick: bool = False, timeout: float = 60, quiet: bool = False
         if first_push and upstream:
             raise not_empty()
         state = load_state(root)
-        last_export = age_seconds(state.get("last_export"))
-        if cfg["sessions"]["export"] and (before_stop or not (quick and last_export is not None and last_export < QUICK_EXPORT_SECONDS)):
-            result = export.run(cfg, root, idle_minutes=0 if before_stop else None)
-            state["last_export"] = now().isoformat()
-            if result["written"]:
-                say(f"Exported {len(result['written'])} session digest(s).")
         write_if_changed(card, box_card(cfg, root, budget.measure()["total"]))
         lore.remove_stale_temps(root)
         stamp = now().strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -167,7 +154,7 @@ def not_empty() -> JassError:
 def current_branch(root: Path) -> str:
     result = lore.git(root, "symbolic-ref", "--short", "-q", "HEAD", check=False)
     if result.returncode:
-        raise JassError(f"Sync stopped; nothing was exported, committed or pushed. The lore {root} is on a detached HEAD. "
+        raise JassError(f"Sync stopped; nothing was committed or pushed. The lore {root} is on a detached HEAD. "
                        f"Switch it back to its branch (git switch <branch>), then rerun.")
     return result.stdout.strip()
 
@@ -211,13 +198,13 @@ def origin_url(root: Path, configured: str) -> str:
     Fetch and push both use this one location, so a push URL, a remote name or a repointed origin never sends the lore somewhere unchecked."""
     url = lore.git(root, "remote", "get-url", "origin").stdout.strip()
     if configured and not same_repo(url, configured):
-        raise JassError(f"Sync stopped; nothing was exported, committed or pushed. The lore's origin is {strip_credentials(url)}, "
+        raise JassError(f"Sync stopped; nothing was committed or pushed. The lore's origin is {strip_credentials(url)}, "
                        f"but lore.remote in {paths.tilde(paths.config_file())} is {strip_credentials(configured)}. "
                        f"Point origin back (git remote set-url origin <lore.remote>) or set lore.remote to the new URL, then rerun.")
     try:
         return lore.remote_location(configured or url, root)
     except JassError as error:
-        raise JassError(f"Sync stopped; nothing was exported, committed or pushed. {error}")
+        raise JassError(f"Sync stopped; nothing was committed or pushed. {error}")
 
 
 def fetch(root: Path, url: str, branch: str, timeout: float) -> str | None:
@@ -233,7 +220,7 @@ def fetch(root: Path, url: str, branch: str, timeout: float) -> str | None:
         return None
     names = [ref[len(REMOTE):] for ref in lore.git(root, "for-each-ref", "--format=%(refname)", REMOTE).stdout.split()]
     if names and branch not in names:
-        raise JassError(f"Sync stopped; nothing was exported, committed or pushed. The lore remote has no branch {branch!r} and sync never creates one; "
+        raise JassError(f"Sync stopped; nothing was committed or pushed. The lore remote has no branch {branch!r} and sync never creates one; "
                        f"it uses {', '.join(names)}. Switch the lore back (git switch {names[0]}), then rerun.")
     return REMOTE + branch if names else ""
 
@@ -287,7 +274,7 @@ def refresh_if_stale(cfg: dict, root: Path) -> None:
     if age is not None and age < cfg["sync"]["max_age_minutes"] * 60:
         return
     try:
-        if run(cfg, quick=True, timeout=8, quiet=True):
+        if run(cfg, timeout=8, quiet=True):
             print("warning: lore sync before recall failed; showing local results. Run `jass sync` for details.", file=sys.stderr)
     except JassError as error:
         print(f"warning: lore sync before recall failed: {error}", file=sys.stderr)

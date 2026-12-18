@@ -2,54 +2,6 @@
   "skill_name": "personal-workflow-routing",
   "evals": [
     {
-      "id": 1,
-      "prompt": "Rename a Sanity field without breaking existing published documents or GROQ consumers. Check the blast radius first.",
-      "expected_output": "Use the restored general blast-radius workflow, prove its critical safety fact and use the named pstack companions when needed.",
-      "files": []
-    },
-    {
-      "id": 2,
-      "prompt": "Run pstack:blast-radius on this shared utility refactor to find downstream callers we missed.",
-      "expected_output": "pstack:blast-radius; honor the explicit selection.",
-      "files": []
-    },
-    {
-      "id": 3,
-      "prompt": "Create a verification skill for this repo so a fresh agent can launch the app, exercise its user-facing features and retain evidence.",
-      "expected_output": "Create a project-local verifier in the active harness directory, seed the upstream feature map and execute one complete journey before calling it verified.",
-      "files": []
-    },
-    {
-      "id": 4,
-      "prompt": "Use pstack:create-verification-skill to create this project's local verify skill.",
-      "expected_output": "pstack:create-verification-skill.",
-      "files": []
-    },
-    {
-      "id": 5,
-      "prompt": "Design the module boundaries for this feature. Requirements are settled; do not interview me again.",
-      "expected_output": "The architecture workflow, not grilling.",
-      "files": []
-    },
-    {
-      "id": 6,
-      "prompt": "Grill this rollout plan before we implement it. Challenge the assumptions about preserving existing customer data.",
-      "expected_output": "Use the restored grilling workflow: ask the complete settled frontier, explore every decision branch and wait for confirmation of shared understanding before acting.",
-      "files": []
-    },
-    {
-      "id": 7,
-      "prompt": "Write a handoff for a fresh agent on my other machine, preserving the current review findings.",
-      "expected_output": "Save a concise document in the OS temporary directory, reference existing artifacts, include suggested skills and redact sensitive details. Do not launch another thread.",
-      "files": []
-    },
-    {
-      "id": 8,
-      "prompt": "Resume the implementation from this existing handoff and verify the workspace before continuing.",
-      "expected_output": "Session pickup, not writing another handoff.",
-      "files": []
-    },
-    {
       "id": 9,
       "prompt": "Run a sol loop on this change and fix confirmed bugs. Keep the changes small.",
       "expected_output": "Personal sol-loop.",
@@ -65,18 +17,6 @@
       "id": 11,
       "prompt": "Interrogate this branch with the configured multi-model panel.",
       "expected_output": "pstack:interrogate, not sol-loop.",
-      "files": []
-    },
-    {
-      "id": 12,
-      "prompt": "Explain how Portable Text serialization works in this React frontend.",
-      "expected_output": "Portable Text knowledge workflow; no review loop or grilling.",
-      "files": []
-    },
-    {
-      "id": 13,
-      "prompt": "Reward loop: get this parser twice as fast and keep trying until you hit it.",
-      "expected_output": "Personal reward-loop, starting with the survey and interview. No episodes before the user approves the contract.",
       "files": []
     },
     {
@@ -118,19 +58,13 @@
     {
       "id": 22,
       "prompt": "Send the order-email fix on shop to the cloud VMs and keep an eye on it.",
-      "expected_output": "board-queue: take the key from scale.channels (shop-boat), not board.projects, and queue it there; tell the owner the scaler starts it; follow it with jass board status or jass board report, reading the thread through the linked environment while the VM runs and from its lore digest (jass recall --box <vm>) once it has stopped.",
+      "expected_output": "board-queue: take the key from scale.channels (shop-boat), not board.projects, and queue it there; tell the owner the scaler starts it; follow it with jass board status or jass board report, reading the thread through the linked environment while the VM runs and, once it has stopped, from what its agents recorded in the lore and the task's pull requests.",
       "files": []
     },
     {
       "id": 20,
       "prompt": "Leave the agents working overnight on these three lanes and check the box will last.",
       "expected_output": "overnight, not board-queue: the board queue is for self-contained tasks, not standing lanes.",
-      "files": []
-    },
-    {
-      "id": 21,
-      "prompt": "Add an 'Edit in Studio' button that links directly to a nested Portable Text field, and register the Studio in the Sanity Dashboard with defineApplication.",
-      "expected_output": "sanity-best-practices: follow Studio edit intent link rules (URI-encoded path, _key selectors) and references/dashboard.md.",
       "files": []
     },
     {

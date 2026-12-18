@@ -1,50 +1,9 @@
 {
-  "pstack": {
-    "repository": "https://github.com/cursor/plugins/tree/main/pstack",
-    "audit_commit": "8b3326d99fd4b993cb33a24dad8af03175c642c5",
-    "existing_adaptation_commit": "1dcc2bacde73ddd284803b7af28164d0436198fc",
-    "skills": [
-      "blast-radius",
-      "create-verification-skill"
-    ],
-    "references": [],
-    "license": "licenses/pstack.LICENSE",
-    "update_tracking": {
-      "git_url": "https://github.com/cursor/plugins.git",
-      "ref": "HEAD",
-      "items": [
-        {
-          "id": "blast-radius",
-          "path": "pstack/skills/blast-radius",
-          "reviewed_commit": "7a583913eb1b8d1a0ee76753d1a2cf072e7b54f9",
-          "local_paths": [
-            "skills/blast-radius"
-          ],
-          "compatibility_patch": "patches/pstack-blast-radius.patch"
-        },
-        {
-          "id": "create-verification-skill",
-          "path": "pstack/skills/create-verification-skill",
-          "reviewed_commit": "519d36aa98955bf680db01bcde5fdfba686dc901",
-          "local_paths": [
-            "skills/create-verification-skill"
-          ],
-          "compatibility_patch": "patches/pstack-create-verification-skill.patch"
-        }
-      ]
-    },
-    "adopted_commit": "519d36aa98955bf680db01bcde5fdfba686dc901",
-    "note": "Restored upstream workflows and bundled resources after the 2026-10-27 divergence audit. Preserve author behavior; local compatibility patches are documented in UPSTREAM.md."
-  },
   "mattpocock": {
     "repository": "https://github.com/mattpocock/skills",
     "audit_commit": "5beb35b040e3de97e54fa9e386d7e42d15c295c2",
     "existing_adaptation_commit": "49dd158d1076134a641b33efb035946536778336",
     "skills": [
-      "diagnosing-bugs",
-      "grilling",
-      "handoff",
-      "retro",
       "writing-for-agents"
     ],
     "references": [
@@ -55,38 +14,6 @@
       "git_url": "https://github.com/mattpocock/skills.git",
       "ref": "HEAD",
       "items": [
-        {
-          "id": "diagnosing-bugs",
-          "path": "skills/engineering/diagnosing-bugs",
-          "reviewed_commit": "59db609eb1e18aaf59b63284d0e52255aff0c63c",
-          "local_paths": [
-            "skills/diagnosing-bugs"
-          ]
-        },
-        {
-          "id": "grilling",
-          "path": "skills/productivity/grilling",
-          "reviewed_commit": "abeeaf95660ba9e8b7c753eb38f441ca707a8823",
-          "local_paths": [
-            "skills/grilling"
-          ]
-        },
-        {
-          "id": "handoff",
-          "path": "skills/productivity/handoff",
-          "reviewed_commit": "59db609eb1e18aaf59b63284d0e52255aff0c63c",
-          "local_paths": [
-            "skills/handoff"
-          ]
-        },
-        {
-          "id": "retro",
-          "path": "skills/engineering/retro",
-          "reviewed_commit": "59db609eb1e18aaf59b63284d0e52255aff0c63c",
-          "local_paths": [
-            "skills/retro"
-          ]
-        },
         {
           "id": "writing-for-agents",
           "path": "skills/productivity/writing-for-agents",
@@ -178,74 +105,5 @@
     },
     "adopted_commit": "92e38e2cf677a84a142e8df296861c588542135c",
     "references": []
-  },
-  "sanity-agent-toolkit": {
-    "repository": "https://github.com/sanity-io/agent-toolkit",
-    "installed_on": "2026-05-18",
-    "updated_on": "2026-11-23",
-    "adopted_commit": "828641ff3bae87327ec73844d9c72f38e591842e",
-    "folder_hashes": {
-      "content-modeling-best-practices": "a9cdf383668a8c38871f75e8ef34ece0bb0d2d7e",
-      "portable-text-conversion": "ac7a669a4eaef5ec46798f607cd6b5412b5aac5c",
-      "portable-text-serialization": "5beb26495be66788593a50ddf3b12dcb0e5cc21d",
-      "sanity-best-practices": "931f808becfac767f2f37ca901ea1028dea34fb7",
-      "seo-aeo-best-practices": "b78a397999f979d85eeea8deb32656733672e9b3"
-    },
-    "update_tracking": {
-      "git_url": "https://github.com/sanity-io/agent-toolkit.git",
-      "ref": "HEAD",
-      "items": [
-        {
-          "id": "content-modeling-best-practices",
-          "path": "skills/content-modeling-best-practices",
-          "reviewed_commit": "828641ff3bae87327ec73844d9c72f38e591842e",
-          "local_paths": [
-            "skills/content-modeling-best-practices"
-          ]
-        },
-        {
-          "id": "portable-text-conversion",
-          "path": "skills/portable-text-conversion",
-          "reviewed_commit": "828641ff3bae87327ec73844d9c72f38e591842e",
-          "local_paths": [
-            "skills/portable-text-conversion"
-          ]
-        },
-        {
-          "id": "portable-text-serialization",
-          "path": "skills/portable-text-serialization",
-          "reviewed_commit": "828641ff3bae87327ec73844d9c72f38e591842e",
-          "local_paths": [
-            "skills/portable-text-serialization"
-          ]
-        },
-        {
-          "id": "sanity-best-practices",
-          "path": "skills/sanity-best-practices",
-          "reviewed_commit": "828641ff3bae87327ec73844d9c72f38e591842e",
-          "local_paths": [
-            "skills/sanity-best-practices"
-          ]
-        },
-        {
-          "id": "seo-aeo-best-practices",
-          "path": "skills/seo-aeo-best-practices",
-          "reviewed_commit": "828641ff3bae87327ec73844d9c72f38e591842e",
-          "local_paths": [
-            "skills/seo-aeo-best-practices"
-          ]
-        }
-      ]
-    },
-    "note": "Original folder hashes are retained as historical provenance. On 2026-11-23, sanity-best-practices and portable-text-conversion were refreshed to commit 828641ff3bae87327ec73844d9c72f38e591842e (the other three folders were unchanged except normalized trailing whitespace), and Git update tracking was added for all five skills.",
-    "license": "licenses/sanity-agent-toolkit.LICENSE"
-  },
-  "tailwind-agent-skills": {
-    "repository": "https://github.com/Lombiq/Tailwind-Agent-Skills",
-    "skill_path": "skills/tailwind-4-docs",
-    "installed_on": "2026-04-23",
-    "folder_hash": "3cf001ccaeb91f8e759ff127d1180a53567d1f67",
-    "note": "Installed copy adapted for an optional local snapshot and read-only local-clone use. Generated Tailwind documentation is excluded.",
-    "license": "licenses/tailwind-agent-skills.LICENSE"
   }
 }

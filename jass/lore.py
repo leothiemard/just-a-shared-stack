@@ -334,7 +334,7 @@ def repo_names(cwd: Path) -> list[str]:
 
     A git worktree answers for its main repository, never for its own folder. A repository
     also goes by the name in its origin URL, so one cloned under another folder name still
-    resolves. Anything under a `scratch` folder is `scratch`, as in the session export."""
+    resolves. Anything under a `scratch` folder is `scratch`, as for T3 projects."""
 
     def out(*args: str) -> str:
         run = subprocess.run(["git", "-C", str(cwd), *args], capture_output=True, text=True)

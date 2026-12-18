@@ -18,8 +18,7 @@ delegate or a background command still works for it, so a watcher needs more tha
                run instead, and a queued run older than the last one that ran is passed over.
 - `ended`      the last run completed and nothing is pending.
 
-The tables are internal to T3 Code. Every table and column read here is pinned and checked first,
-as in `jass.sessions.t3`.
+The tables are internal to T3 Code. Every table and column read here is pinned and checked first.
 """
 
 from __future__ import annotations

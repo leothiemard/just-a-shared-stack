@@ -134,12 +134,12 @@ class UpstreamTests(unittest.TestCase):
     def test_manifest_validation_and_source_selection(self):
         sources, omitted = checker.load_sources(ROOT, ["mattpocock"])
         self.assertEqual(set(sources), {"mattpocock"})
-        self.assertIn("pstack", omitted)
-        sanity_sources, _ = checker.load_sources(ROOT, ["sanity-agent-toolkit"])
-        self.assertEqual(set(sanity_sources), {"sanity-agent-toolkit"})
-        self.assertEqual(len(sanity_sources["sanity-agent-toolkit"]["items"]), 5)
+        self.assertIn("tstack", omitted)
+        tstack_sources, _ = checker.load_sources(ROOT, ["tstack"])
+        self.assertEqual(set(tstack_sources), {"tstack"})
+        self.assertEqual(len(tstack_sources["tstack"]["items"]), 7)
         with self.assertRaises(ValueError):
-            checker.load_sources(ROOT, ["tailwind-agent-skills"])
+            checker.load_sources(ROOT, ["not-a-source"])
 
 
 if __name__ == "__main__":

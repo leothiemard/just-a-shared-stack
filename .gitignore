@@ -12,7 +12,3 @@ __pycache__/
 backups/
 *credentials*
 *token*
-# Tailwind documentation is a locally generated, separately licensed cache.
-skills/tailwind-4-docs/references/docs/
-skills/tailwind-4-docs/references/docs-index.tsx
-skills/tailwind-4-docs/references/docs-source.txt

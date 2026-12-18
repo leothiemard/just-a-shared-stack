@@ -4,7 +4,7 @@ How to adopt jass for yourself. [ARCHITECTURE.md](ARCHITECTURE.md) explains the 
 
 ## The idea in five sentences
 
-The **stack** (this public repository) holds how your agents work: skills, a short block of global rules, and the `jass` CLI. The **lore** (a private git repository of Markdown that you create) holds what your agents know: project notes, cross-project lessons and digests of past sessions. Every machine (**box**) links the stack's skills, carries the rules block in its global instruction file, and keeps a clone of the lore. Agents read the lore on demand with `jass hub` and `jass recall`, record into it with the `lore` skill, and `jass sync` shares it between boxes. Work and personal knowledge live in separate lore repos (**zones**), and `jass` refuses to mix them.
+The **stack** (this public repository) holds how your agents work: skills, a short block of global rules, and the `jass` CLI. The **lore** (a private git repository of Markdown that you create) holds what your agents know: project notes and logs, and cross-project lessons. Every machine (**box**) links the stack's skills, carries the rules block in its global instruction file, and keeps a clone of the lore. Agents read the lore on demand with `jass recall`, record into it with the `lore` skill, and `jass sync` shares it between boxes. Work and personal knowledge live in separate lore repos (**zones**), and `jass` refuses to mix them.
 
 ## Requirements
 
@@ -55,8 +55,7 @@ jass sync             # share the lore
 
 You mostly do nothing. The rules block tells agents to:
 
-- run `jass hub` when they start substantial work in a project, to read its hub note;
-- run `jass recall "<query>"` when they need history, an earlier decision, something from another project or box, or when a tool keeps failing the same way;
+- run `jass recall "<query>"` when they need history, an earlier decision, a project fact the code does not hold, something from another project or box, or when a tool keeps failing the same way;
 - save decisions, root causes, gotchas and setup facts with the `lore` skill at the end of substantial work, then `jass sync`.
 
 Things you can ask for:
@@ -68,7 +67,7 @@ Things you can ask for:
 
 Run `jass sync` whenever you want the other boxes to see new knowledge; agents also run it after recording. `jass recall` syncs on its own when the lore is stale.
 
-Commands you may use yourself: `jass doctor` (health and context budget), `jass sessions list --since 2w`, `jass sessions stats --by project` (where the tokens went), `jass path project`, `jass show <n>` after a recall.
+Commands you may use yourself: `jass doctor` (health and context budget), `jass sessions stats --by delegate-model --since 2w` (this box's T3 delegates by model), `jass path project`, `jass show <n>` after a recall.
 
 
 ## Leave agents working unattended
@@ -153,7 +152,7 @@ Description=jass board worker that stops this VM when the queue is empty
 [Service]
 # Login shells: boat puts the VM's environment variables (tokens, its in-VM key) there only.
 ExecStart=/bin/bash -lc 'exec jass board work --workers 2 --idle-exit 3'
-# Export this VM's session digests to the lore, then stop the VM whatever the export did.
+# Push what this VM's agents recorded to the lore, then stop the VM whatever the sync did.
 ExecStopPost=/bin/bash -lc 'timeout -k 10 150 jass sync --before-stop; boat stop self'
 # Above systemd's 90 s default, which would kill the line above before `boat stop self`.
 TimeoutStopSec=5min
@@ -163,13 +162,13 @@ Restart=no
 
 Run `loginctl enable-linger $USER` once and `systemctl --user daemon-reload` after writing the unit. Without linger, the user's systemd stops when your SSH session ends, and with it the worker and the VM. Then start it with `systemctl --user start jass-board-vm` after each boot or resume, not `enable`: a VM that stops itself on every start would never stay up for setup. `Restart=no` matters for the same reason. Any end of the worker stops the VM: an empty queue, a crash (its tasks return to the queue when their leases run out), a failure at startup such as no network yet, and a manual `systemctl --user stop` too.
 
-A stopped VM's threads cannot be read, so the stop line first runs `jass sync --before-stop`: it exports the sessions that just finished (without waiting `sessions.idle_minutes`) to `Sessions/<box>/` in the lore and pushes. Give each VM its own box name (`boat-w1`, `boat-w2`, the names in `scale.pool`), so two VMs that stop together write separate box cards. The VM needs a lore clone it can push to (`jass init --box boat-w1 --lore <url> --apply`, with a credential that may write the lore repository, such as a deploy key). That clone gives the VM's agents the whole lore of its zone to read and write, so set it up only on VMs you trust as much as your other boxes. Without one, `jass sync` fails at once and the VM still stops. `timeout` ends an export that hangs (an unreachable remote, a slow push) after 150 seconds; the lore keeps what it committed, the next stop undoes a rebase the kill left and pushes it. A VM that the scaler stops (no task for `idle_stop_minutes`, the spend cap) runs no stop line; its digests wait for its next stop.
+A stopped VM's threads cannot be read, so the stop line first runs `jass sync --before-stop`: it commits the log entries and lessons the VM's agents recorded and pushes them. Give each VM its own box name (`boat-w1`, `boat-w2`, the names in `scale.pool`), so two VMs that stop together write separate box cards. The VM needs a lore clone it can push to (`jass init --box boat-w1 --lore <url> --apply`, with a credential that may write the lore repository, such as a deploy key). That clone gives the VM's agents the whole lore of its zone to read and write, so set it up only on VMs you trust as much as your other boxes. Without one, `jass sync` fails at once and the VM still stops. `timeout` ends a sync that hangs (an unreachable remote, a slow push) after 150 seconds; the lore keeps what it committed, the next stop undoes a rebase the kill left and pushes it. A VM that the scaler stops (no task for `idle_stop_minutes`, the spend cap) runs no stop line; what its agents recorded waits for its next stop.
 
 Watch the VMs through the board, not T3 Code's sidebar. A VM that stops whenever the queue is empty looks like a broken machine there, raises sign-in warnings and leaves threads that cannot be settled while it is down. Remove each VM's environment from the sidebar, but keep the agent link (`t3 environment`) that lets an agent on another box read a VM's threads while it runs. Then follow the work with:
 
 - `jass board report --since 6h` on any box: the tasks done and failed in that time and the tasks stuck now (blocked, waiting for an answer, claimed by a worker that is gone, ready with no worker, waiting for a task that failed), each with its box, T3 thread and pull requests. Add `--json` for a script. A scheduled thread on an always-on box can run it and pass on what needs you.
 - The pull requests the tasks open, and their reviews.
-- The VMs' session digests in the lore: `jass recall "<task>" --box boat-w1`.
+- What the VMs' agents recorded in the lore: `jass recall "<task>"`.
 
 A finished thread whose run failed or was interrupted stays unsettled on its VM: the brief asks every thread to settle itself, but a failed turn does not, and the `t3` CLI has no command to settle or archive a thread. The report lists those tasks as failed; reopening one (`vercel board tasks reopen <id>`) continues it in the same thread when the VM next runs.
 
@@ -265,7 +264,7 @@ The layer's skills are linked next to the stack's, and its rules are appended to
 
 ## Run a review
 
-Every week or two, say "lore review". The `lore` skill reads recent session digests and logs, turns recurring friction into lessons, trims hubs over budget, writes `Reviews/<year>-W<week>.md` and lists proposed stack changes for you to accept or reject. It never edits the stack itself.
+Every week or two, say "lore review". The `lore` skill reads recent project logs, turns recurring friction into lessons, trims hubs over budget, writes `Reviews/<year>-W<week>.md` and lists proposed stack changes for you to accept or reject. It never edits the stack itself.
 
 ## Roll back
 

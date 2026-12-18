@@ -78,6 +78,10 @@ class Transaction:
             os.rename(path, backup)
         path.symlink_to(target)
 
+    def unlink(self, path: Path) -> None:
+        self.record({"type": "unlink", "path": str(path), "target": os.readlink(path)})
+        path.unlink()
+
     def skills(self, repo: Path, root: Path, replace: bool) -> None:
         self.mkdirs(root)
         manifest = installer.install(repo, root, replace)
@@ -143,6 +147,32 @@ def skill_changes(repos: list[Path], replace: bool) -> list[Change]:
             detail = f"{len(adds)} to link" + (f"; existing: {', '.join(clashes)}" if clashes else "")
             state = "update" if clashes and replace else "conflict" if clashes else "add"
             out.append(Change("skills", label, state, detail, lambda tx, repo=repo, root=root: tx.skills(repo, root, replace)))
+        for repo in repos:
+            stale = stale_links(repo, root)
+            if stale:
+                detail = "no longer listed: " + ", ".join(p.name for p in stale)
+                out.append(Change("skills", f"{paths.tilde(root)} ← {repo.name}", "remove", detail,
+                                  lambda tx, stale=stale: [tx.unlink(p) for p in stale]))
+    return out
+
+
+def stale_links(repo: Path, root: Path) -> list[Path]:
+    """Links in `root` that this repo's installer made for a skill its skills.json no longer lists.
+
+    Only a symlink named like the skill and pointing at `<repo>/skills/<same name>` counts, so
+    links from other layers, other checkouts and anything the user made are left alone."""
+    if not root.is_dir():
+        return []
+    listed = set(json.loads((repo / "skills.json").read_text())["skills"])
+    homes = {os.path.normpath(repo / "skills"), os.path.normpath(repo.resolve() / "skills")}
+    out = []
+    for path in sorted(root.iterdir()):
+        if not path.is_symlink() or path.name in listed:
+            continue
+        target = Path(os.readlink(path))
+        target = Path(os.path.normpath(target if target.is_absolute() else path.parent / target))
+        if target.name == path.name and str(target.parent) in homes:
+            out.append(path)
     return out
 
 
@@ -374,6 +404,12 @@ def in_place(entry: dict) -> bool:
         if not os.path.lexists(path) or (backup is not None and not os.path.lexists(backup)):
             return False
         raise JassError(f"{path} no longer links to {entry['target']}; nothing restored. Inspect it by hand.")
+    if entry["type"] == "unlink":
+        if not os.path.lexists(path):
+            return True
+        if path.is_symlink() and os.readlink(path) == entry["target"]:
+            return False
+        raise JassError(f"{path} was replaced since this transaction; nothing restored. Inspect it by hand.")
     if entry["type"] == "skills":
         skills = json.loads(Path(entry["manifest"]).read_text())
         for row in skills["entries"]:
@@ -403,6 +439,8 @@ def restore(manifest_path: Path) -> None:
                 path.unlink()
             if backup and os.path.lexists(backup):
                 os.rename(backup, path)
+        elif entry["type"] == "unlink" and done:
+            path.symlink_to(entry["target"])
         elif entry["type"] == "skills":
             installer.restore(Path(entry["manifest"]))
         elif entry["type"] == "mkdir":

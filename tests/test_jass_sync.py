@@ -15,10 +15,9 @@ class SyncTests(Sandbox):
             home.mkdir()
             self.use_home(home)
             self.ok("init", "--box", box, "--zone", "personal", "--lore", str(self.remote), "--apply")
-            self.write_config(sources=[])
             self.ok("sync", *first)
 
-    def write_config(self, section="sessions", **values):
+    def write_config(self, section, **values):
         path = self.home / ".config" / "jass" / "box.json"
         cfg = json.loads(path.read_text())
         cfg[section].update(values)
@@ -45,6 +44,12 @@ class SyncTests(Sandbox):
             self.assertNotIn("<<<<<<<", log)
             self.assertTrue((home / "lore" / "Boxes" / "mac.md").exists())
             self.assertTrue((home / "lore" / "Boxes" / "linux-box.md").exists())
+
+    def test_sync_before_stop_pushes_what_the_box_recorded(self):
+        self.on(self.a, "log", "-t", "Last words of a VM", "-p", "example-app", stdin="- done\n")
+        self.assertIn("Pushed main.", self.on(self.a, "sync", "--before-stop")[1])
+        self.on(self.b, "sync")
+        self.assertIn("Last words of a VM", (self.b / "lore" / "Projects" / "example-app" / "Log.md").read_text())
 
     def test_concurrent_lessons_on_one_topic_merge(self):
         self.on(self.a, "lesson", "vercel", "Preview deploys ignore late env vars", "-p", "example-app")
@@ -367,7 +372,6 @@ class SyncTests(Sandbox):
         home.mkdir()
         self.use_home(home)
         self.ok("init", "--box", "pi", "--zone", "personal", "--lore", str(empty), "--apply")
-        self.write_config(sources=[])
         _, out, _ = self.jass("doctor")
         self.assertIn("jass sync --first-push", out)
         self.ok("sync")
@@ -384,3 +388,46 @@ class SyncTests(Sandbox):
         self.use_home(home)
         out = self.ok("init", "--box", "pi", "--zone", "personal", "--lore", str(empty), "--apply")
         self.assertIn("jass sync --first-push", out)
+
+
+class BeforeStopTests(Sandbox):
+    def setUp(self):
+        super().setUp()
+        self.lore = self.new_box()
+
+    def test_sync_before_stop_waits_for_another_sync_instead_of_skipping(self):
+        import threading
+
+        from jass import sync
+
+        held = sync.lock(self.lore)
+        self.assertTrue(held.__enter__())
+        try:
+            self.assertIn("skipped", self.ok("sync"))
+        finally:
+            threading.Timer(0.5, held.__exit__, (None, None, None)).start()
+        self.ok("log", "-t", "Recorded while a sync ran", "-p", "example-app", stdin="- entry\n")
+        self.ok("sync", "--before-stop")
+        self.assertEqual(git(self.lore, "status", "--porcelain").strip(), "")  # committed by the waiting sync
+
+    def test_sync_before_stop_undoes_a_rebase_a_killed_sync_left(self):
+        def run(*args):
+            return subprocess.run(["git", "-C", str(self.lore), *args], capture_output=True, text=True)
+
+        note = self.lore / "note.md"
+        run("switch", "-q", "-c", "other")
+        note.write_text("other\n")
+        run("add", "note.md")
+        run("commit", "-q", "-m", "other")
+        run("switch", "-q", "-")
+        note.write_text("mine\n")
+        run("add", "note.md")
+        run("commit", "-q", "-m", "mine")
+        mine = run("rev-parse", "HEAD").stdout.strip()
+        self.assertNotEqual(run("rebase", "other").returncode, 0)  # stops on the conflict, as a killed sync would leave it
+        self.ok("log", "-t", "Recorded before the stop", "-p", "example-app", stdin="- entry\n")
+        self.assertEqual(self.jass("sync")[0], 1)  # an ordinary sync refuses to commit over it
+        out = self.ok("sync", "--before-stop")
+        self.assertIn("Aborted a rebase", out)
+        self.assertEqual(run("rev-parse", "HEAD~1").stdout.strip(), mine)  # local commit kept, the log entry committed on top
+        self.assertIn("Recorded before the stop", run("show", "HEAD:Projects/example-app/Log.md").stdout)

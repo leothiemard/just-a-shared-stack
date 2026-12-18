@@ -534,10 +534,10 @@ class CommandTests(Sandbox):
         self.path = self.base / "t3" / "userdata" / "statev2.sqlite"
         self.path.parent.mkdir(parents=True)
         self.store = t3fixture.Store(self.path)
-        self.new_box(sources=["t3"])
+        self.new_box()
         config = self.home / ".config" / "jass" / "box.json"
         cfg = json.loads(config.read_text())
-        cfg["sessions"]["t3_store"] = str(self.path)
+        cfg["sessions"] = {"t3_store": str(self.path)}
         cfg["night"] = {"heavy_mb": 0}
         config.write_text(json.dumps(cfg))
         self.store.thread("a", title="Lane A")

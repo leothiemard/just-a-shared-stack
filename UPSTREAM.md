@@ -7,11 +7,13 @@ On 2026-10-27, the user approved restoring the borrowed workflows instead of mai
 | Source | Adopted commit | Skills |
 | --- | --- | --- |
 | [Theo's tstack](https://github.com/t3dotgg/tstack) | `92e38e2cf677a84a142e8df296861c588542135c` | council, sol-loop, full-stop, full-send, file-pr, babysit-pr, leaving-pr-comments |
-| [Matt Pocock's skills](https://github.com/mattpocock/skills) | `59db609eb1e18aaf59b63284d0e52255aff0c63c` | diagnosing-bugs, grilling, handoff, retro, writing-for-agents |
-| [Lauren's pstack](https://github.com/cursor/plugins/tree/main/pstack) | `519d36aa98955bf680db01bcde5fdfba686dc901` | blast-radius, create-verification-skill |
-| [Sanity agent-toolkit](https://github.com/sanity-io/agent-toolkit) | `828641ff3bae87327ec73844d9c72f38e591842e` | content-modeling-best-practices, portable-text-conversion, portable-text-serialization, sanity-best-practices, seo-aeo-best-practices |
+| [Matt Pocock's skills](https://github.com/mattpocock/skills) | `59db609eb1e18aaf59b63284d0e52255aff0c63c` | writing-for-agents |
 
-`sources.json` maps each complete upstream folder to its local folder. Original audit identifiers and folder hashes remain historical provenance; reviewed commits advance only for the adopted folders. The Tailwind package was outside this restoration and retains its existing folder-hash provenance.
+`sources.json` maps each complete upstream folder to its local folder. Original audit identifiers and folder hashes remain historical provenance; reviewed commits advance only for the adopted folders.
+
+### Removed skills
+
+On 2026-12-18, the user removed thirteen skills that no session outside this repository had invoked between 2026-11-13 and 2026-12-18, so they stop loading into every session: Matt's diagnosing-bugs, grilling, handoff and retro; Lauren's blast-radius and create-verification-skill (which also called pstack companions that are off on these boxes); all five Sanity skills; the Lombiq tailwind-4-docs; and the local reward-loop. Their sources, patches and licenses left with them; git history keeps the adapted copies. A project that needs the Sanity or Tailwind guidance installs it from upstream in that project.
 
 ### Later adoptions
 
@@ -47,14 +49,11 @@ paths. `full-send` and `babysit-pr` now name the local `pr-media` skill where
 they said "when you have a way to upload them"; whether to attach media is
 unchanged.
 
-Theo's four other folders, Matt's five folders, and Sanity's five folders are copied without local modifications (apart from historical trailing-whitespace normalization on the untouched `content-modeling-best-practices` and `seo-aeo-best-practices` folders). The complete patches are:
+Theo's four other folders and Matt's writing-for-agents are copied without local modifications. The complete patches are:
 
 - [sol-loop](patches/tstack-sol-loop.patch): hand off the ledger before reviewer waits above ~150k context.
 - [babysit-pr](patches/tstack-babysit-pr.patch): hand off PR state before watching above ~150k context; upload PR media with `pr-media`.
 - [full-send](patches/tstack-full-send.patch): attach Proof screenshots with `pr-media`.
-
-- [blast-radius](patches/pstack-blast-radius.patch): qualify companion calls as `pstack:how`, `pstack:why`, `pstack:arena` and `pstack:unslop`; mirror its explicit-only invocation policy in Codex metadata.
-- [create-verification-skill](patches/pstack-create-verification-skill.patch): resolve the project-local skill directory for Codex, Claude Code or Cursor; qualify the pstack maintenance companion; mirror its explicit-only invocation policy in Codex metadata. The output stays project-local, and its feature coverage and proof requirements are unchanged.
 
 These patches contain every local difference, including added files. Apply them after copying the pinned upstream folders. Keep executable modes and bundled resources. Do not replace upstream invocation fields merely to satisfy a validator for upload-only metadata; validate supported harness fields separately from the common skill format.
 

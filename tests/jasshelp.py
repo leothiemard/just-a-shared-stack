@@ -104,11 +104,10 @@ class Sandbox(unittest.TestCase):
         self.assertEqual(code, 0, f"jass {' '.join(argv)} failed:\n{out}\n{err}")
         return out
 
-    def new_box(self, box: str = "mac", zone: str = "personal", sources: list[str] | None = None) -> Path:
+    def new_box(self, box: str = "mac", zone: str = "personal") -> Path:
         """A configured box with a new local lore, written directly (no skill links)."""
         lore = self.home / "lore"
-        cfg = {"box": box, "zone": zone, "lore": {"path": str(lore), "remote": ""},
-               "sessions": {"sources": sources or [], "idle_minutes": 30}}
+        cfg = {"box": box, "zone": zone, "lore": {"path": str(lore), "remote": ""}}
         config = self.home / ".config" / "jass" / "box.json"
         config.parent.mkdir(parents=True, exist_ok=True)
         config.write_text(json.dumps(cfg))
