@@ -3,7 +3,7 @@ name: lore
 description: Recall and record shared knowledge across projects and machines with `jass`. Use for questions about past work or earlier decisions, work that touches another project or machine, "have we seen this before", a tool failing the same way again, "remember this", the end of substantial work that produced something worth keeping, or "lore review".
 ---
 
-The lore is a private git repo of Markdown shared by every box in this zone: project hubs and logs, cross-project lessons, digests of past agent sessions and box cards. `jass` reads and writes it; every command takes `--help`. Pick the mode that matches the request.
+The lore is a private git repo of Markdown shared by every box in this zone: project hubs and logs, cross-project lessons, box cards, and digests of agent sessions up to 2026-12-18 (no new ones are written). `jass` reads and writes it; every command takes `--help`. Pick the mode that matches the request.
 
 ## Recall
 
