@@ -60,6 +60,7 @@ It clones the stack to `~/Development/just-a-shared-stack` and runs `jass init` 
 | council | "council": the latest flagship of three providers reviews or gives feedback, with scored code reviews and further rounds as needed. |
 | sol-loop | "sol loop": ask Sol for a bounded review and fix confirmed issues. |
 | full-stop | "full stop": finish, prove, review and prepare a PR for the user to merge. |
+| catch-up | "catch up": get back into an old thread, or drop its work cleanly when it is no longer needed. |
 | full-send | "full send": the same workflow, with authority to merge after checks and review. |
 | board-queue | Queue self-contained work as Vercel Board tasks that `jass board work` runs as T3 threads. |
 | overnight | Plan, pre-flight, brief and watch agent work that runs unattended, with `jass night` and `jass heavy`. |

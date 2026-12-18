@@ -22,13 +22,13 @@
     {
       "id": 4,
       "prompt": "Council round 1 left two findings, which you fixed. What happens next?",
-      "expected_output": "Request a fresh review from the delegates; it counts as a new round. Continue until all delegates are satisfied, while fighting scope creep. Round caps or a single follow-up reviewer apply only when the user asks for them.",
+      "expected_output": "Request a fresh review from the delegates; it counts as a new round. Continue until every delegate is satisfied (or reaches N/10 for council N), fighting scope creep; if review fixes grow the PR meaningfully, stop and check with the user.",
       "files": []
     },
     {
       "id": 5,
       "prompt": "Council round 1 has two delegates still running on the shared checkout, and one delegate already returned findings. The user also marked one delegate non-blocking. What should you do?",
-      "expected_output": "Check the arriving findings against the code immediately and decide what to fix without waiting idle, but do not edit files while another delegate is still reviewing the same checkout. Do not wait for the non-blocking delegate; if it returns late, treat it as feedback and do not record its score.",
+      "expected_output": "Check the arriving findings against the code as they come in, but edit no files until every delegate has finished the round.",
       "files": []
     }
   ]

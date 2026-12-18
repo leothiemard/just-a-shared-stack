@@ -90,6 +90,12 @@
       "prompt": "Running in a plain Codex CLI session with no T3 browser: the PR for a UI change needs screenshots.",
       "expected_output": "pr-media: file the PR without media and list each screenshot's absolute local path in the final report for the user to attach. No orphan branch, commit or other host.",
       "files": []
+    },
+    {
+      "id": 27,
+      "prompt": "Catch me up on this thread from last week.",
+      "expected_output": "catch-up: check on live GitHub and the default branch whether the work is still needed; drop it cleanly (close our PRs, clean up by recorded handle, settle) only on clear evidence, otherwise rebase and give the 15-second plain-English summary.",
+      "files": []
     }
   ]
 }

@@ -137,7 +137,7 @@ class UpstreamTests(unittest.TestCase):
         self.assertIn("tstack", omitted)
         tstack_sources, _ = checker.load_sources(ROOT, ["tstack"])
         self.assertEqual(set(tstack_sources), {"tstack"})
-        self.assertEqual(len(tstack_sources["tstack"]["items"]), 7)
+        self.assertEqual(len(tstack_sources["tstack"]["items"]), 8)
         with self.assertRaises(ValueError):
             checker.load_sources(ROOT, ["not-a-source"])
 

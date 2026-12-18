@@ -1,21 +1,12 @@
 --- a/skills/babysit-pr/SKILL.md
 +++ b/skills/babysit-pr/SKILL.md
-@@ -14,6 +14,9 @@
- per PR: `watch_pull_request` in T3 Code, `pr-wait` everywhere else. Never run
- both on the same PR. Every watcher on a GitHub account shares one rate limit.
+@@ -16,6 +16,9 @@
+   from this skill's directory (exit 0 = ready/merged, 1 = needs action, 2 = bad
+   input).
  
 +Above ~150k context, hand off to a lean thread with the PR URL, head SHA and
 +open items before watching. Stop the old watch first.
 +
- ### In T3 Code: `watch_pull_request`
- 
- Handle the existing checks and comments first. Then call
-@@ -90,7 +93,7 @@
- a written reason and resolve the comment. Use the `leaving-pr-comments` skill
- for every comment posted on the user's behalf.
- 
--Screenshots and videos help as well, when you have a way to upload them.
-+Screenshots and videos help as well; upload them with the `pr-media` skill.
- 
- Keep the PR at the size the user's goal needs. Review loops tend to grow a
- PR one cheap-looking fix at a time. Fix real bugs in the intended case.
+ If a wake needs no action, end your turn silently (never post "still waiting").
+ If watching fails on GitHub rate limits, check
+ `gh api rate_limit --jq .resources.graphql` and use REST endpoints
