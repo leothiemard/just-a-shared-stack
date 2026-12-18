@@ -112,48 +112,19 @@ def cmd_lesson(args) -> int:
 
 def cmd_sessions(args) -> int:
     from jass import index
-    from jass.sessions import export
+    from jass.sessions import t3
 
     cfg = config.load()
     since = index.parse_since(args.since) if args.since else ""
-    if args.action == "stats" and args.by == "delegate-model":
-        from jass.sessions import t3
-
-        groups = t3.T3Source(store=cfg["sessions"]["t3_store"]).delegate_stats(since)
-        print(json.dumps(groups, indent=2) if args.json else export.delegate_stats_table(groups))
-        return 0
-    root = lore.open_lore(cfg)
-    if args.action == "export":
-        result = export.run(cfg, root, everything=args.all, since=since, dry_run=args.dry_run, prune=args.prune)
-        if args.json:
-            print(json.dumps(result, indent=2))
-            return 0
-        verb = "Would write" if args.dry_run else "Wrote"
-        for rel in result["written"]:
-            print(f"{verb} {rel}")
-        print(f"{verb} {len(result['written'])} digest(s); {result['unchanged']} unchanged, {result['skipped']} skipped (active, subagent, delegated, excluded or too old).")
-        if args.prune:
-            for rel in result["pruned"]:
-                print(f"{'Would delete' if args.dry_run else 'Deleted'} {rel}")
-            print(f"{'Would delete' if args.dry_run else 'Deleted'} {len(result['pruned'])} digest(s) of sessions that are no longer exported.")
-        return 0
-    if args.action == "stats":
-        groups = export.stats(export.listing(root, since), args.by)
-        print(json.dumps(groups, indent=2) if args.json else export.stats_table(groups, args.by).rstrip("\n"))
-        return 0
-    rows = export.listing(root, since, args.box or "", args.project or "")
-    if args.json:
-        print(json.dumps(rows, indent=2))
-    for row in [] if args.json else rows:
-        extra = (f"  peak {row['peak_context'] // 1000}K" if row["peak_context"] else "") + (f"  {row['subagents']} subagents" if row["subagents"] else "")
-        print(f"{row['date']}  {row['box']}  {row['project']}  {row['title']}  {row['turns']} turns  {row['tokens']} tokens{extra}")
+    groups = t3.T3Store(cfg["sessions"]["t3_store"]).delegate_stats(since)
+    print(json.dumps(groups, indent=2) if args.json else t3.delegate_stats_table(groups))
     return 0
 
 
 def cmd_sync(args) -> int:
     from jass import sync
 
-    return sync.run(config.load(), quick=args.quick, first_push=args.first_push, before_stop=args.before_stop)
+    return sync.run(config.load(), first_push=args.first_push, before_stop=args.before_stop)
 
 
 def cmd_night(args) -> int:
@@ -271,24 +242,12 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("-p", "--project")
     p.add_argument("--thread", help="thread or session id for provenance")
 
-    p = command("sessions", cmd_sessions, "Export, list or summarise session digests.")
+    p = command("sessions", cmd_sessions, "Summarise this box's T3 Code delegates.")
     actions = p.add_subparsers(dest="action", metavar="<action>")
     actions.required = True
-    e = actions.add_parser("export", help="write digests for finished sessions on this box")
-    e.add_argument("--all", action="store_true", help="rewrite every digest, not only changed sessions")
-    e.add_argument("--since")
-    e.add_argument("--prune", action="store_true", help="also delete this box's digests of subagent, delegated and excluded sessions")
-    e.add_argument("--dry-run", action="store_true")
-    e.add_argument("--json", action="store_true")
-    ls = actions.add_parser("list", help="one line per digest")
-    ls.add_argument("--since")
-    ls.add_argument("--box")
-    ls.add_argument("--project", "-p")
-    ls.add_argument("--json", action="store_true")
-    st = actions.add_parser("stats", help="digest totals or local T3 delegate counts and durations")
+    st = actions.add_parser("stats", help="local T3 delegate counts and durations by requested model")
     st.add_argument("--since")
-    st.add_argument("--by", choices=["week", "box", "project", "delegate-model"], default="week",
-                    help="week, box and project read digests; delegate-model reads this box's T3 store")
+    st.add_argument("--by", choices=["delegate-model"], default="delegate-model", help="the only grouping: requested model (the default)")
     st.add_argument("--json", action="store_true")
 
     p = command("night", cmd_night, "Unattended agent work: pre-flight check, watchdog and thread states. Reads only; changes no system setting.")
@@ -362,10 +321,10 @@ def parser() -> argparse.ArgumentParser:
     o.add_argument("--port", type=int, help="port to listen on (default: a free one; 4747 over SSH)")
     o.add_argument("--no-open", action="store_true", help="print the address instead of opening a browser")
 
-    p = command("sync", cmd_sync, "Export sessions, refresh the box card, commit, pull and push the lore.")
-    p.add_argument("--quick", action="store_true", help="skip the session export when the last one was under 6 hours ago")
+    p = command("sync", cmd_sync, "Refresh the box card, commit, pull and push the lore.")
+    p.add_argument("--quick", action="store_true", help=argparse.SUPPRESS)  # did nothing but skip the old session export; kept for scripts that pass it
     p.add_argument("--first-push", action="store_true", help="publish this lore to an empty remote; refused once the remote has a branch")
-    p.add_argument("--before-stop", action="store_true", help="this box is about to stop (a cloud VM): export sessions that just finished, without waiting sessions.idle_minutes")
+    p.add_argument("--before-stop", action="store_true", help="this box is about to stop (a cloud VM): wait for a running sync instead of skipping, and undo a rebase a killed sync left")
     return top
 
 

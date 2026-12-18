@@ -1,5 +1,3 @@
-import datetime as dt
-import json
 import os
 import subprocess
 from pathlib import Path
@@ -67,9 +65,7 @@ class ContainmentTests(Sandbox):
 
     def setUp(self):
         super().setUp()
-        self.store = self.base / "sessions.json"
-        self.store.write_text("[]")
-        self.root = self.new_box(sources=[f"json:{self.store}"])
+        self.root = self.new_box()
         self.outside = self.base / "outside"
         self.outside.mkdir()
         (self.outside / "example.md").write_text("# Outside\n\nunikeyword private text\n")
@@ -110,23 +106,9 @@ class ContainmentTests(Sandbox):
         self.assertIn("No hits", self.ok("recall", "unikeyword", "--no-sync"))
         self.refused("show", "leak.md")
 
-    def test_a_box_card_link_stops_sync_before_export(self):
-        updated = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=2)).isoformat()
-        self.store.write_text(json.dumps([{"id": "s1", "title": "T", "project": "example-app", "cwd": "/work", "started": updated, "updated": updated,
-                                           "prompts": ["Do it"], "turn_finals": ["Done."]}]))
+    def test_a_box_card_link_stops_sync(self):
         self.link("Boxes", self.outside, folder=True)
         self.refused("sync")
-        self.assertFalse((self.root / "Sessions").exists())
-
-    def test_one_digest_folder_link_stops_the_whole_export(self):
-        now = dt.datetime.now(dt.timezone.utc)
-        rows = [{"id": sid, "title": "T", "project": "example-app", "cwd": "/work", "started": started.isoformat(),
-                 "updated": (now - dt.timedelta(hours=2)).isoformat(), "prompts": ["Do it"], "turn_finals": ["Done."]}
-                for sid, started in (("old", now - dt.timedelta(days=70)), ("new", now - dt.timedelta(hours=3)))]
-        self.store.write_text(json.dumps(rows))
-        self.link(f"Sessions/mac/{rows[1]['started'][:7]}", self.outside, folder=True)
-        self.refused("sessions", "export")
-        self.assertEqual([p for p in (self.root / "Sessions" / "mac").rglob("*.md")], [])
 
     def test_a_lore_json_that_leads_outside_is_no_lore(self):
         (self.outside / "lore.json").write_text('{"version": 1, "zone": "personal"}\n')
@@ -141,19 +123,11 @@ class ContainmentTests(Sandbox):
         self.assertEqual(code, 1)
         self.assertRegex(out, r"conflict\s+lore\s+.*is not a lore")
 
-    def test_session_and_box_folder_links(self):
+    def test_session_folder_link(self):
         (self.outside / "2026-01").mkdir()
-        (self.outside / "2026-01" / "digest.md").write_text("---\nkind: session\nbox: other\nupdated: 2026-01-02\n---\n# x\n")
+        (self.outside / "2026-01" / "digest.md").write_text("---\nkind: session\nbox: other\nupdated: 2026-01-02\n---\n# x\n\nunikeyword digest\n")
         self.link("Sessions/other", self.outside, folder=True)
-        self.assertEqual(json.loads(self.ok("sessions", "list", "--json")), [])
-        self.link("Sessions/mac", self.outside, folder=True)
-        updated = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=2)).isoformat()
-        self.store.write_text(json.dumps([{"id": "s1", "title": "T", "project": "example-app", "cwd": "/work", "started": updated, "updated": updated,
-                                           "prompts": ["Do it"], "turn_finals": ["Done."]}]))
-        self.refused("sessions", "export")
-        self.store.write_text("[]")
-        self.link("Boxes", self.outside, folder=True)
-        self.refused("sync")
+        self.assertIn("No hits", self.ok("recall", "unikeyword", "--no-sync"))
 
 
 class CaseInsensitiveContainmentTests(Sandbox):
