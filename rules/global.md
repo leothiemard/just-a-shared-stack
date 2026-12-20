@@ -23,8 +23,10 @@ The lore holds notes, lessons and session digests for every project and machine;
 ## Delegation
 
 - Pass `isolation: "worktree"` to `delegate_task` for any child that edits files. Children share the parent's checkout by default, so parallel editors overwrite each other.
-- Give browser work to a Claude child: in T3, Codex children have no browser.
+- Browser work in a child: any provider can run Aside (`aside exec`); work that needs the T3 browser goes to a Claude child, since Codex children have none.
 
 ## Browser and desktop
 
 - Drive browsers and apps in the background: page snapshots over screenshots, windows left in place, only your own tabs closed.
+- Browser routing: signed-in sites, research and third-party dashboards → Aside (`aside exec`; `aside repl` for DOM). Local dev pages, PR media and recordings shown in T3 → the T3 browser. Desktop apps → Aside computer use.
+- Aside acts on the user's real accounts and pauses on posts and payments: unattended runs use `aside --incognito` or the T3 browser unless the task names an account.
