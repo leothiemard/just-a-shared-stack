@@ -130,6 +130,7 @@ def cmd_sync(args) -> int:
 def cmd_night(args) -> int:
     import sqlite3
 
+    from jass import logins
     from jass.night import check, probe, t3state, watch
 
     cfg = config.load()
@@ -147,6 +148,7 @@ def cmd_night(args) -> int:
         threads, problem = None, str(error)
     facts = probe.collect()
     facts["t3"] = probe.t3(store.parent.parent)
+    facts["logins"] = logins.collect(cfg)
     rows = check.report(cfg, facts, threads, problem, hours=args.hours, agents=agents or 1, needs=args.need, peers=args.peer)
     if args.json:
         print(json.dumps([{"status": s, "check": n, "detail": d} for s, n, d in rows], indent=2))

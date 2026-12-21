@@ -46,7 +46,7 @@ import threading
 import time
 from pathlib import Path
 
-from jass import JassError, paths
+from jass import JassError, logins, paths
 
 THREAD, BOX, SEEN, WAITING = "t3.thread", "t3.box", "t3.seen", "t3.waiting"
 FINISHED = ("completed", "failed", "canceled")
@@ -842,6 +842,8 @@ def status(cfg: dict, args) -> int:
         thread = f"{labels.get(THREAD)} on {labels.get(BOX)}" if labels.get(THREAD) else ""
         rows.append({"id": message.get("id"), "channel": message.get("channel"), "state": state, "task": first_line(message.get("text", ""), 70),
                      "thread": thread, "detail": first_line(str(detail), 100)})
+    for line in logins.warnings(cfg):  # on stderr, so --json stays one document
+        print(line, file=sys.stderr)
     if args.json:
         print(json.dumps(rows, indent=2))
         return 0

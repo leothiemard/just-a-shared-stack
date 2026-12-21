@@ -9,6 +9,7 @@ from __future__ import annotations
 import subprocess
 import time
 
+from jass import logins
 from jass.night import probe
 
 # Memory an agent holds while it reads, edits and runs small commands, and what stays for the system
@@ -248,6 +249,7 @@ def report(cfg: dict, facts: dict, threads: list[dict] | None, problem: str, *, 
         *network_rows(facts.get("network", {})),
         *disk_rows(facts.get("home", {}), facts.get("temp", {})),
         *t3_rows(facts.get("t3", {}), hours, recent_providers(threads)),
+        *logins.rows(facts.get("logins", []), hours),
         *thread_rows(threads, problem),
         *need_rows(needs),
     ]
