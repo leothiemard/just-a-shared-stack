@@ -559,7 +559,9 @@ class CommandTests(Sandbox):
         facts = {"power": {"platform": "mac", "idle_minutes": 10, "prevented_by": [], "sleep_disabled": False, "on_ac": True, "lid_closed": False},
                  "memory": {"total_mb": 32000, "available_mb": 20000}, "temp": {}, "home": {"path": "/h", "free_mb": 90000, "used_mb": 1},
                  "network": {"interface": "en5", "wireless": False, "signal_dbm": None, "probes": 9, "failed": []}}
-        with mock.patch("jass.night.probe.collect", return_value=facts), mock.patch("jass.night.probe.t3", return_value={"found": False}):
+        soon = [{"name": "Claude login", "ends": time.time() + 5 * 3600, "worst": "fail", "fix": "claude auth login"}]
+        with mock.patch("jass.night.probe.collect", return_value=facts), mock.patch("jass.night.probe.t3", return_value={"found": False}), \
+                mock.patch("jass.logins.collect", return_value=[]) as logins:
             code, out, _ = self.jass("night", "check", "--hours", "6", "--json")
             rows = {(row["check"], row["status"]) for row in json.loads(out)}
             self.assertEqual(code, 1)
@@ -570,11 +572,16 @@ class CommandTests(Sandbox):
             code, out, _ = self.jass("night", "check", "--need", "true")
             self.assertEqual(code, 0)
             self.assertIn("0 to fix before you leave", out)
+            logins.return_value = soon                 # ends before the night does
+            code, out, _ = self.jass("night", "check", "--hours", "6", "--need", "true")
+            self.assertEqual(code, 1)
+            self.assertRegex(out, r"fail +login +Claude login ends in 5 h")
 
     def test_check_reports_a_store_it_cannot_read_instead_of_failing(self):
         import sqlite3
 
         with mock.patch("jass.night.probe.collect", return_value={}), mock.patch("jass.night.probe.t3", return_value={"found": False}), \
+                mock.patch("jass.logins.collect", return_value=[]), \
                 mock.patch.object(t3state, "snapshot", side_effect=sqlite3.OperationalError("database is locked")):
             code, out, _ = self.jass("night", "check")
         self.assertIn("T3 Code threads not checked: database is locked", out)

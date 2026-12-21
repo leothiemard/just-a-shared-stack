@@ -81,7 +81,7 @@ jass night check --hours 8 --agents 4 --need 'gh auth status'    # exit 1 when s
 jass night watch --hours 8 --thread "Lane A" --thread "Lane B" --keep-going --awake
 ```
 
-`check` reads this box and changes nothing: whether it will sleep, power, a login session that has been crashing (macOS), memory for that many agents, the network link, disk, provider sign-in and quota, and threads that wait for you. Each `fail` row names its fix. `watch` runs in the foreground until the hours pass, so start it in `tmux` or a similar terminal that outlives your session; it resumes T3 Code threads whose run failed and logs what needs you to `~/.cache/jass/night/`. Started again the same night, it repeats no alert and keeps its message counts. It reads T3 Code's store and sends through `t3 thread send`; without T3 Code, `check` and `heavy` still work.
+`check` reads this box and changes nothing: whether it will sleep, power, a login session that has been crashing (macOS), memory for that many agents, the network link, disk, provider sign-in and quota, logins that end within a week (Claude Code, and Boat keys on a box with a VM pool), and threads that wait for you. Each `fail` row names its fix. `watch` runs in the foreground until the hours pass, so start it in `tmux` or a similar terminal that outlives your session; it resumes T3 Code threads whose run failed and logs what needs you to `~/.cache/jass/night/`. Started again the same night, it repeats no alert and keeps its message counts. It reads T3 Code's store and sends through `t3 thread send`; without T3 Code, `check` and `heavy` still work.
 
 `jass heavy -- <command>` runs one heavy command at a time on the box under a memory cap (Linux with systemd; elsewhere only the queue), so a build that outgrows memory is killed alone instead of taking its agent and that agent's background jobs with it, and `jass heavy` says when a failure was a kill at the cap. The cap is a quarter of memory unless `night.heavy_mb` in `box.json` sets it (`0` for none); `night.agent_mb` and `night.reserve_mb` tune the sums `check` does.
 
@@ -112,6 +112,8 @@ jass board status            # open tasks, their state and their T3 thread
 jass board report --since 6h # tasks done, failed and stuck, with box, thread and pull requests
 jass board open              # the board in a browser, as you: read, post, react
 ```
+
+`jass board status` also warns on stderr when this box's Claude Code login, or a Boat key of a box with a VM pool, ends within a week. It sees only the box it runs on, so run it, or `jass night check`, on each box that works the queue.
 
 `jass board open` runs Vercel's `@vercel/board inspect` (a pinned version, through `npx`, so it needs Node.js) against the board `vercel board whoami` names, on `127.0.0.1` until Ctrl-C. The Vercel dashboard has no Board page, and `inspect` finds no board on its own outside a Vercel project. Over SSH, on a box like a headless server, it opens no browser and prints the tunnel to use from your computer: `ssh -N -L 4747:127.0.0.1:4747 <box>`, then open `http://127.0.0.1:4747`. Do not use `inspect --allow-host` to reach it over the tailnet instead: anyone who reaches that host acts as you on the board.
 
