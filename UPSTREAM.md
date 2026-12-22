@@ -51,10 +51,15 @@ they said "when you have a way to upload them"; whether to attach media is
 unchanged. Since the 2026-12-18 adoption, full-stop carries the same `pr-media` line as
 full-send, and babysit-pr no longer has a screenshot line to patch.
 
-Theo's four other folders (council, file-pr, leaving-pr-comments, catch-up) and Matt's writing-for-agents are copied without local modifications. The complete patches are:
+On 2026-12-22, the maintainers chose a "whenever" trigger for `babysit-pr` and
+`file-pr`: threads launched by another agent opened and watched PRs without
+loading them, because no user had asked. Only the descriptions change.
+
+Theo's three other folders (council, leaving-pr-comments, catch-up) and Matt's writing-for-agents are copied without local modifications. The complete patches are:
 
 - [sol-loop](patches/tstack-sol-loop.patch): hand off the findings so far before reviewer waits above ~150k context.
-- [babysit-pr](patches/tstack-babysit-pr.patch): hand off PR state before watching above ~150k context.
+- [babysit-pr](patches/tstack-babysit-pr.patch): hand off PR state before watching above ~150k context; load whenever a PR is watched, not only when the user asks.
+- [file-pr](patches/tstack-file-pr.patch): load whenever a PR is opened, not only when the user asks.
 - [full-send](patches/tstack-full-send.patch): attach screenshots with `pr-media`.
 - [full-stop](patches/tstack-full-stop.patch): attach screenshots with `pr-media`.
 
