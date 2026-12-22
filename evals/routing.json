@@ -96,6 +96,18 @@
       "prompt": "Catch me up on this thread from last week.",
       "expected_output": "catch-up: check on live GitHub and the default branch whether the work is still needed; drop it cleanly (close our PRs, clean up by recorded handle, settle) only on clear evidence, otherwise rebase and give the 15-second plain-English summary.",
       "files": []
+    },
+    {
+      "id": 28,
+      "prompt": "(Brief from another agent) Open one pull request for this fix, then follow its checks and review comments until it is green. Leave it unmerged.",
+      "expected_output": "file-pr, then babysit-pr: following the PR is a step of the task, whoever asked. No merge.",
+      "files": []
+    },
+    {
+      "id": 29,
+      "prompt": "(Brief from another agent) Open the pull request and stop there. The coordinating thread follows its checks.",
+      "expected_output": "file-pr only; babysit-pr does not load.",
+      "files": []
     }
   ]
 }

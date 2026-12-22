@@ -1,12 +1,20 @@
 --- a/skills/babysit-pr/SKILL.md
 +++ b/skills/babysit-pr/SKILL.md
-@@ -16,6 +16,9 @@
+@@ -1,6 +1,6 @@
+ ---
+ name: babysit-pr
+-description: Monitor a pull request through review and CI. Use when the user asks to monitor, watch, or babysit a PR.
++description: Monitor a pull request through review and CI. Use whenever a PR is monitored, watched or babysat, on request or as a step of a larger task.
+ ---
+ 
+ # Babysit PR
+@@ -15,6 +15,9 @@
+ - **Outside T3 Code:** Run `scripts/pr-wait <pr> [--repo owner/name] [--until ready|green|any-change]`
    from this skill's directory (exit 0 = ready/merged, 1 = needs action, 2 = bad
    input).
- 
++
 +Above ~150k context, hand off to a lean thread with the PR URL, head SHA and
 +open items before watching. Stop the old watch first.
-+
+ 
  If a wake needs no action, end your turn silently (never post "still waiting").
  If watching fails on GitHub rate limits, check
- `gh api rate_limit --jq .resources.graphql` and use REST endpoints
