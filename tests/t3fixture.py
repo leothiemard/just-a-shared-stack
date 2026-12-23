@@ -148,9 +148,9 @@ class Store:
                          (self.next_id("sa"), parent, child, origin, status, started or stamp(300), completed,
                           json.dumps({"title": title, "model": model})))
 
-    def watch_pull_request(self, thread_id: str, number: int, field: str = "watch", source: str = "agent") -> None:
-        """A pull request on the thread with a watch that runs (`watch`) or is over (`endedWatch`)."""
-        entry = {"number": number, "source": source, field: {"startedAt": stamp(60), "checksPending": False}}
+    def watch_pull_request(self, thread_id: str, number: int, field: str = "watch", source: str = "agent", **state) -> None:
+        """A pull request on the thread with a watch that runs (`watch`) or is over (`endedWatch`), its checks still going unless `state` says so."""
+        entry = {"number": number, "source": source, field: dict({"startedAt": stamp(60), "checksPending": True}, **state)}
         with self.db() as conn:
             conn.execute(f"UPDATE {T}threads SET payload_json = json_insert(payload_json, '$.pullRequests[#]', json(?)) WHERE thread_id = ?", (json.dumps(entry), thread_id))
 

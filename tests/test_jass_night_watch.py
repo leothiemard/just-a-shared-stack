@@ -176,7 +176,19 @@ class StateTests(Sandbox):
         self.store.watch_pull_request("queue", 16)
         self.store.turn("queue", "Queued and never started", "", status="queued")
         self.assertEqual(self.states(), {"watching": "background", "over": "ended", "dismissed": "ended", "broke": "failed", "queue": "stuck"})
-        self.assertEqual({t["id"]: t["detail"] for t in t3state.snapshot(self.path)}["watching"], "watches pull request #11, #12")
+        self.assertEqual({t["id"]: t["detail"] for t in t3state.snapshot(self.path)}["watching"], "waits on the checks of pull request #11, #12")
+
+    def test_a_pull_request_whose_checks_are_done_does_not_hide_the_end(self):
+        for name in ("merge-only", "until-merged", "unknown", "one-of-two", "odd"):
+            self.lane(name)
+        self.store.watch_pull_request("merge-only", 11, checksPending=False, passed=True)
+        self.store.watch_pull_request("until-merged", 12, checksPending=False, passed=True, until="merged")
+        self.store.watch_pull_request("unknown", 13, checksPending=None)
+        self.store.watch_pull_request("one-of-two", 14, checksPending=False)
+        self.store.watch_pull_request("one-of-two", 15)
+        with self.store.db() as conn:
+            conn.execute(f"UPDATE {t3fixture.T}threads SET payload_json = json_set(payload_json, '$.pullRequests', 7) WHERE thread_id = 'odd'")
+        self.assertEqual(self.states(), {"merge-only": "ended", "until-merged": "ended", "unknown": "ended", "one-of-two": "background", "odd": "ended"})
 
     def test_an_idle_compaction_leaves_the_state_of_the_run_before_it(self):
         for name, status in (("done", "completed"), ("broke", "failed"), ("halted", "interrupted")):
