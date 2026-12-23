@@ -538,6 +538,13 @@ class WatchTests(Sandbox):
         self.tick(w, times=12)
         self.assertEqual(w.alerts, 1)
 
+    def test_a_state_file_of_another_shape_counts_as_none(self):
+        path, clean = self.base / "state.json", {"sent": {}, "reminded": {}, "alerts": {}, "lanes": {}}
+        for text in ("", "{", "[1]", '"x"', '{"sent": [1]}', '{"sent": {"a": 1}}', '{"sent": {"a": {"resume": 1}}}', '{"reminded": {"a": 1}}', '{"alerts": ["a"]}', '{"alerts": {"a": 1}}',
+                     '{"lanes": ["abc"]}', '{"lanes": 1}', '{"usage": 1}', '{"until": 5}'):
+            path.write_text(text)
+            self.assertEqual(watch.load_state(path, START), clean, text)
+
     def test_no_reminder_in_the_last_half_hour(self):
         self.lane("a")
         w = self.watch("a", hours=0.5, keep_going=True)

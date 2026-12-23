@@ -66,12 +66,16 @@ def load_state(path: Path, now: dt.datetime) -> dict:
     """What earlier runs of the watch sent and alerted on this night.
 
     A night ends at the deadline of the watch that wrote the state: a watch started again before it carries
-    on, one started after it begins a new night with nothing. Entries older than `STATE_HOURS` go in any case."""
+    on, one started after it begins a new night with nothing. Entries older than `STATE_HOURS` go in any case.
+    A file that is not what `save_state` wrote counts as none: an alert repeated beats a watch or a check that cannot start."""
     try:
-        raw = json.loads(path.read_text())
-    except (OSError, ValueError):
-        raw = {}
-    raw = raw if isinstance(raw, dict) else {}
+        return fresh_state(t3state.loads(path.read_text()), now)
+    except (OSError, ValueError, TypeError, AttributeError):
+        return fresh_state({}, now)
+
+
+def fresh_state(raw: dict, now: dt.datetime) -> dict:
+    """The part of a saved state that still counts at `now`."""
     deadline = moment(raw.get("until", ""))
     if deadline and deadline <= now:
         raw = {}
@@ -81,7 +85,7 @@ def load_state(path: Path, now: dt.datetime) -> dict:
         when = moment(text)
         return bool(when) and when >= cutoff
 
-    state = {"sent": {}, "reminded": {}, "alerts": {}, "lanes": dict(raw.get("lanes") or {})}
+    state = {"sent": {}, "reminded": {}, "alerts": {}, "lanes": {thread: str(title) for thread, title in (raw.get("lanes") or {}).items()}}
     for thread, kinds in (raw.get("sent") or {}).items():
         kept = {kind: [t for t in times if fresh(t)] for kind, times in kinds.items() if kind in ("resume", "remind")}
         if any(kept.values()):
