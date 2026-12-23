@@ -68,6 +68,7 @@ It clones the stack to `~/Development/just-a-shared-stack` and runs `jass init` 
 | babysit-pr | Follow review and CI with the host watcher or the bundled non-T3 watcher. |
 | pr-media | Upload PR screenshots and videos through the T3 browser as GitHub attachments. |
 | leaving-pr-comments | Attribute agent-authored GitHub comments and verify the posted result. |
+| one-pager | "one-pager": show work to other people on one shareable artifact page, in the project's own style. |
 | writing-for-agents | Write skills and instructions using Matt's full guide and mechanics reference. |
 | ios-sim | Test web pages in Mobile Safari on an iOS Simulator with the bundled `iosim` CLI: drive, evaluate, screenshot, record, audit; callable from boxes without a Simulator. |
 

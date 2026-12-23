@@ -108,6 +108,24 @@
       "prompt": "(Brief from another agent) Open the pull request and stop there. The coordinating thread follows its checks.",
       "expected_output": "file-pr only; babysit-pr does not load.",
       "files": []
+    },
+    {
+      "id": 30,
+      "prompt": "I need to show this new feature to my team, let's get a nice one-pager artifact together.",
+      "expected_output": "one-pager: collect real screens, checked numbers, a preview link and the project's look first; one headline, one or two lines and one picture per section; no status, process, names, history or effort numbers on the page; render at phone and desktop width in light and dark; publish a plain artifact page and put anything left off in the chat reply.",
+      "files": []
+    },
+    {
+      "id": 31,
+      "prompt": "Compile the review findings into a page I can work through and decide from.",
+      "expected_output": "one-pager, working-list branch: one row per item with what changes, why and the recommended pick. Not a slide deck.",
+      "files": []
+    },
+    {
+      "id": 32,
+      "prompt": "Update this week's numbers on the dashboard artifact.",
+      "expected_output": "Ordinary artifact update; not the one-pager skill.",
+      "files": []
     }
   ]
 }
