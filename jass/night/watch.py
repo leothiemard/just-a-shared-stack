@@ -81,7 +81,7 @@ def load_state(path: Path, now: dt.datetime) -> dict:
         when = moment(text)
         return bool(when) and when >= cutoff
 
-    state = {"sent": {}, "reminded": {}, "alerts": {}}
+    state = {"sent": {}, "reminded": {}, "alerts": {}, "lanes": dict(raw.get("lanes") or {})}
     for thread, kinds in (raw.get("sent") or {}).items():
         kept = {kind: [t for t in times if fresh(t)] for kind, times in kinds.items() if kind in ("resume", "remind")}
         if any(kept.values()):
@@ -114,9 +114,9 @@ def lanes_path() -> Path:
 
 
 def added_lanes(now: dt.datetime) -> list[str]:
-    """The threads `jass night add` named this night. Each line ends with the deadline of the watch it was added to."""
+    """The threads `jass night add` named, until the deadline of the watch they were added to. The watch keeps the ones it took up in its state."""
     try:
-        lines = [t3state.loads(line) for line in lanes_path().read_text().splitlines()]
+        lines = [t3state.loads(line) for line in lanes_path().read_text(errors="replace").splitlines()]
     except (OSError, ValueError):
         return []
     return [str(line["id"]) for line in lines if line.get("id") and (moment(line.get("until", "")) or now) > now]
@@ -172,6 +172,8 @@ class Watch:
         self.peers, self.low_mb, self.need_mb, self.emit = peers or [], low_mb, need_mb, emit
         self.t3_resumes = t3_resumes                           # T3 Code resumes a thread itself after a usage limit resets
         self.state = state if state is not None else {"sent": {}, "reminded": {}, "alerts": {}}
+        for thread_id, title in self.state.setdefault("lanes", {}).items():  # added earlier this night
+            self.names.setdefault(thread_id, title)
         self.keep = keep or (lambda: None)                     # called when the state changed, to save it
         self.seen: dict[str, tuple[str, dt.datetime]] = {}   # thread -> (state and run, first seen)
         self.tried: dict[str, dt.datetime] = {}                # thread -> last attempt to send, delivered or not
@@ -272,8 +274,9 @@ class Watch:
                 self.clear(peer, "quiet")
             elif self.bad_for(f"peer {peer}") >= self.settle:
                 self.alert(peer, "quiet", f"stopped answering at {utc(self.since[f'peer {peer}'])}; its threads are frozen and nothing here can wake it")
+        added = self.box.added()
         try:
-            threads = self.box.threads([*self.names, *self.box.added()])
+            threads = self.box.threads([*self.names, *added])
         except (sqlite3.Error, JassError) as error:  # busy, mid-write, moved or changed by a T3 Code update: keep trying
             self.flag("store", False, f"could not read the T3 store ({error}); trying again at each poll", "")
             if self.bad_for("store") >= self.settle:
@@ -285,6 +288,9 @@ class Watch:
             if thread["id"] not in self.names:
                 self.names[thread["id"]] = thread["title"] or thread["id"][:16]
                 self.log("added", f"{self.names[thread['id']]}: watched from now on")
+            if thread["id"] in added and thread["id"] not in self.state["lanes"]:  # a watch started again may run past the deadline the lane was added with
+                self.state["lanes"][thread["id"]] = self.names[thread["id"]]
+                self.keep()
         present = {thread["id"] for thread in threads}
         for thread_id, name in self.names.items():
             self.flag(f"thread {thread_id}", thread_id in present, f"{name} is no longer in the store (archived or deleted); it is not watched", f"{name} is back in the store")
@@ -461,7 +467,7 @@ def run(cfg: dict, args) -> int:
                           state=state, keep=keep, emit=emit)
             helper = keep_awake(int(args.hours * 3600) + 60) if args.awake else None
             earlier = sum(len(times) for kinds in state["sent"].values() for times in kinds.values())
-            watch.log("start", f"watching {len(threads)} thread{'s' if len(threads) != 1 else ''} until {utc(until)}: "
+            watch.log("start", f"watching {len(watch.names)} thread{'s' if len(watch.names) != 1 else ''} until {utc(until)}: "
                       + "; ".join(watch.names.values()) + f". Log: {paths.tilde(path)}"
                       + (f". Earlier this night: {earlier} message{'s' if earlier != 1 else ''} sent, {len(state['alerts'])} alert{'s' if len(state['alerts']) != 1 else ''} raised; they are not repeated" if earlier or state["alerts"] else "")
                       + ("" if not args.awake else ". Holding this box awake" if helper else ". COULD NOT hold this box awake: caffeinate or systemd-inhibit is missing or was refused"))
@@ -496,13 +502,18 @@ def add(cfg: dict, wanted: list[str]) -> str:
         if free:
             raise JassError("No night watch is running on this box. Name the thread when you start one: `jass night watch --thread ...`.")
     try:
-        until = moment(json.loads((folder / "watch-state.json").read_text()).get("until", ""))
-    except (OSError, ValueError, AttributeError):
-        until = None
+        saved = t3state.loads((folder / "watch-state.json").read_text())
+    except (OSError, ValueError):
+        saved = {}
+    until = moment(saved.get("until", ""))
     if not until or until <= box.now():
         raise JassError("The running watch did not save its deadline (a --dry-run does not). Start it again with this thread named.")
+    if "lanes" not in saved:
+        raise JassError("The running watch started before `jass night add` existed and would never read this. Start it again with this thread named.")
     with open(lanes_path(), "a") as handle:
         handle.write("".join(json.dumps({"id": t["id"], "until": until.isoformat()}) + "\n" for t in threads))
+    if not {t["id"] for t in threads} <= set(added_lanes(box.now())):  # the line before it was cut off, by a full disk or a crash
+        raise JassError(f"{paths.tilde(lanes_path())} does not read back, so the watch would miss this thread. Run the command again.")
     return "Added until " + utc(until) + ": " + "; ".join(t["title"] or t["id"] for t in threads) + ". The watch logs `added` at its next poll.\n"
 
 

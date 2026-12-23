@@ -14,7 +14,7 @@ from unittest import mock
 import t3fixture
 from jasshelp import Sandbox
 
-from jass import JassError
+from jass import JassError, paths
 from jass.night import heavy, t3state, watch
 
 START = dt.datetime(2026, 1, 10, 23, 0, tzinfo=dt.timezone.utc)
@@ -380,13 +380,13 @@ class WatchTests(Sandbox):
         path = self.base / "state.json"
         watch.save_state(path, state)
         self.assertEqual(watch.load_state(path, self.box.clock), state)
-        self.assertEqual(watch.load_state(path, self.box.clock + dt.timedelta(hours=20)), {"sent": {}, "reminded": {}, "alerts": {}})  # another night
+        self.assertEqual(watch.load_state(path, self.box.clock + dt.timedelta(hours=20)), {"sent": {}, "reminded": {}, "alerts": {}, "lanes": {}})  # another night
         state["until"] = (self.box.clock + dt.timedelta(hours=1)).isoformat()
         watch.save_state(path, state)
         self.assertTrue(watch.load_state(path, self.box.clock)["alerts"])  # started again before the deadline: the same night
-        self.assertEqual(watch.load_state(path, self.box.clock + dt.timedelta(hours=2)), {"sent": {}, "reminded": {}, "alerts": {}})  # after it: a new night
+        self.assertEqual(watch.load_state(path, self.box.clock + dt.timedelta(hours=2)), {"sent": {}, "reminded": {}, "alerts": {}, "lanes": {}})  # after it: a new night
         path.write_text("not json")
-        self.assertEqual(watch.load_state(path, self.box.clock), {"sent": {}, "reminded": {}, "alerts": {}})
+        self.assertEqual(watch.load_state(path, self.box.clock), {"sent": {}, "reminded": {}, "alerts": {}, "lanes": {}})
 
     def test_a_thread_that_answers_the_reminder_at_once_is_not_reminded_again(self):
         self.lane("a")
@@ -689,14 +689,26 @@ class CommandTests(Sandbox):
             if len(polls) == 1:
                 self.assertIn("Lane B", self.ok("night", "add", "--thread", "Lane B"))
 
-        def night(start):
+        def night(start, hours="0.01"):
             with mock.patch.object(watch.Box, "online", return_value=True), mock.patch.object(watch.Box, "available_mb", return_value=9000), \
-                    mock.patch.object(watch.Box, "sleep", sleep), mock.patch.object(watch.Box, "now", side_effect=[start + dt.timedelta(seconds=n) for n in range(60)]):
-                return self.ok("night", "watch", "--thread", "Lane A", "--hours", "0.01", "--log", str(self.base / "w.log"))
+                    mock.patch.object(watch.Box, "sleep", sleep), mock.patch.object(watch.Box, "now", side_effect=[start + dt.timedelta(seconds=n) for n in range(120)]):
+                return self.ok("night", "watch", "--thread", "Lane A", "--hours", hours, "--log", str(self.base / "w.log"))
 
         self.assertEqual(night(START).count("added  Lane B: watched from now on"), 1)
-        self.assertIn("added  Lane B", night(START + dt.timedelta(seconds=20)))          # started again before the deadline
-        self.assertNotIn("added  Lane B", night(START + dt.timedelta(hours=20)))  # another night
+        self.assertIn("watching 2 threads until 23:01 UTC: Lane A; Lane B.", night(START + dt.timedelta(seconds=20), "0.02"))  # started again before the deadline, with a later one
+        self.assertIn("watching 2 threads", night(START + dt.timedelta(seconds=60)))  # and again after the deadline the lane was added with
+        self.assertNotIn("Lane B", night(START + dt.timedelta(hours=20)))  # another night
+
+    def test_add_refuses_a_watch_that_would_not_read_it(self):
+        folder = watch.lanes_path().parent
+        until = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=1)).isoformat()
+        with paths.Lock(folder / "watch.lock"):
+            (folder / "watch-state.json").write_text(json.dumps({"until": until}))
+            self.assertIn("started before `jass night add` existed", self.jass("night", "add", "--thread", "Lane B")[2])
+            (folder / "watch-state.json").write_text(json.dumps({"until": until, "lanes": {}}))
+            watch.lanes_path().write_bytes(b'{"id": "\xff')  # a line that was cut off
+            self.assertIn("does not read back", self.jass("night", "add", "--thread", "Lane B")[2])
+            self.assertIn("Added until", self.ok("night", "add", "--thread", "Lane B"))
 
     def test_the_first_watch_of_a_night_keeps_the_usage_it_started_from(self):
         cache = self.base / "t3" / "caches" / "claudeAgent.json"
