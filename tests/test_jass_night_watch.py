@@ -165,6 +165,17 @@ class StateTests(Sandbox):
         self.store.item("secret-done", "secret_request", "waiting", secretStatus="pending")
         self.assertEqual(self.states(), {"moved-on": "ended", "agent-wrote": "blocked", "typed-compact": "ended", "asked-last": "blocked", "secret-done": "ended"})
 
+    def test_an_idle_compaction_leaves_the_state_of_the_run_before_it(self):
+        for name, status in (("done", "completed"), ("broke", "failed"), ("halted", "interrupted")):
+            self.lane(name, status)
+        before = {t["id"]: t for t in t3state.snapshot(self.path)}
+        for status in ("running", "completed", "failed"):
+            for name in before:
+                self.store.turn(name, "/compact", "", at=40, status=status, createdBy="agent", idleCompaction="beforeCacheExpires")
+            self.assertEqual({t["id"]: t for t in t3state.snapshot(self.path)}, before)
+        self.store.turn("done", "/compact", "", at=30, status="running")  # one a person typed is a run like any other
+        self.assertEqual(self.states()["done"], "working")
+
     def test_failure_kinds(self):
         self.assertEqual([t3state.failure_kind(f) for f in (OOM, DNS, LIMIT, {"class": "transport_error", "code": "unknown"}, {"class": "provider_error", "message": "403"}, AUTH,
                                                             {"class": "provider_error", "message": "exit 1 at line 4031"}, {})],
@@ -457,6 +468,14 @@ class WatchTests(Sandbox):
         self.assertEqual(w.alerts, 0)
         self.assertIn("standing mandate", self.box.sent[0][1])
         self.assertIn("until 07:00 UTC", self.box.sent[0][1])
+
+    def test_an_idle_compaction_is_not_a_second_end(self):
+        self.lane("a")
+        w = self.watch("a")
+        self.tick(w, times=12)
+        self.store.turn("a", "/compact", "", createdBy="agent", idleCompaction="beforeCacheExpires")
+        self.tick(w, times=12)
+        self.assertEqual(w.alerts, 1)
 
     def test_no_reminder_in_the_last_half_hour(self):
         self.lane("a")

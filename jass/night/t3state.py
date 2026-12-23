@@ -18,6 +18,9 @@ delegate or a background command still works for it, so a watcher needs more tha
                run instead, and a queued run older than the last one that ran is passed over.
 - `ended`      the last run completed and nothing is pending.
 
+T3 compacts an idle thread by itself, as a run whose message is a `/compact` it sent. That run is housekeeping, so
+the thread keeps the state, the run number and the time of the run before it.
+
 The tables are internal to T3 Code. Every table and column read here is pinned and checked first.
 """
 
@@ -41,7 +44,7 @@ PINNED = {
     f"{T}subagents": ("thread_id", "child_thread_id", "status"),
     f"{T}provider_threads": ("provider_thread_id", "payload_json"),
     f"{T}runtime_requests": ("runtime_request_id", "thread_id", "kind", "status"),
-    f"{T}messages": ("thread_id", "role", "updated_at", "payload_json"),
+    f"{T}messages": ("thread_id", "run_id", "role", "updated_at", "payload_json"),
 }
 GOING = ("running", "starting", "preparing", "waiting")  # T3's own test for an active run
 AUTH_WORDS = ("authenticat", "unauthorized", "not logged in", "log in again", "sign in again")
@@ -60,6 +63,7 @@ LINK_ASKS = (f"SELECT 'link', i.turn_item_id FROM {T}turn_items i WHERE i.thread
              f" AND coalesce(json_array_length(m.payload_json, '$.attachments'), 0) = 0 AND json_extract(m.payload_json, '$.idleCompaction') IS NOT NULL)"
              f" AND m.updated_at > coalesce(json_extract(i.payload_json, '$.startedAt'), i.updated_at))")
 NETWORK_WORDS = ("reach the api", "eai_again", "enotfound", "econnreset", "econnrefused", "etimedout", "network", "dns", "socket", "fetch failed")
+IDLE_COMPACTION = f"SELECT 1 FROM {T}messages WHERE run_id = ? AND role = 'user' AND json_extract(payload_json, '$.idleCompaction') IS NOT NULL"
 
 
 def store_path(cfg: dict) -> Path:
@@ -156,6 +160,8 @@ def snapshot(store: Path, only: list[str] | None = None) -> list[dict]:
             if (parent and relationship != "fork") or (only is not None and thread_id not in only):  # a fork is a thread of its own
                 continue
             runs = conn.execute(f"SELECT ordinal, status, requested_at, completed_at, run_id FROM {T}runs WHERE thread_id = ? ORDER BY ordinal", (thread_id,)).fetchall()
+            while runs and conn.execute(IDLE_COMPACTION, (runs[-1][4],)).fetchone():
+                runs.pop()
             (children,) = conn.execute(f"SELECT count(*) FROM {T}subagents WHERE thread_id = ? AND status IN {GOING}", (thread_id,)).fetchone()
             asked = conn.execute(f"SELECT kind, runtime_request_id FROM {T}runtime_requests WHERE thread_id = ? AND status = 'pending'", (thread_id,)).fetchall()
             asked += conn.execute(SECRET_ASKS, (thread_id,)).fetchall()
