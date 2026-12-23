@@ -131,6 +131,7 @@ def t3(base: Path) -> dict:
             providers[cache.get("displayName") or name] = {
                 "id": name, "ready": cache.get("status") == "ready", "signed_in": auth.get("status") == "authenticated",
                 "plan": str(auth.get("label") or ""), "windows": parse_usage(text, time.time()),
+                "checked": str((cache.get("usageLimits") or {}).get("checkedAt") or ""),
             }
     try:
         settings = json.loads(read(str(base / "userdata" / "settings.json")) or "{}")

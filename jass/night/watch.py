@@ -88,7 +88,19 @@ def load_state(path: Path, now: dt.datetime) -> dict:
             state["sent"][thread] = kept
     state["reminded"] = {thread: mark for thread, mark in (raw.get("reminded") or {}).items() if fresh(mark.get("at"))}
     state["alerts"] = {key: when for key, when in (raw.get("alerts") or {}).items() if fresh(when)}
+    if isinstance(raw.get("usage"), dict):
+        state["usage"] = raw["usage"]
     return state
+
+
+def usage_mark(providers: dict) -> dict:
+    """The quota readings the night starts from, for the pace in `jass night check`: provider -> when it was read, and percent used and hours to the reset per window."""
+    return {name: {"at": p["checked"], "windows": {w["label"]: [w["used"], w["resets_in_hours"]] for w in p["windows"]}} for name, p in providers.items() if p.get("checked") and p["windows"]}
+
+
+def usage_start(now: dt.datetime) -> dict:
+    """What `usage_mark` found when this night's first watch started; empty when no night is on."""
+    return load_state(paths.cache_dir() / "night" / "watch-state.json", now).get("usage", {})
 
 
 def save_state(path: Path, state: dict) -> None:
@@ -438,9 +450,11 @@ def run(cfg: dict, args) -> int:
                     careful("its state file", lambda: save_state(state_file, state))
 
             night = cfg.get("night", {})
+            t3_facts = probe.t3(box.base)
+            state.setdefault("usage", usage_mark(t3_facts["providers"]))
             cap = int(night.get("heavy_mb") or 3000)  # room one heavy command may take, also where the box sets no cap
             watch = Watch(box, threads, until, resume=not args.no_resume, keep_going=args.keep_going, max_nudges=args.max_messages,
-                          peers=args.peer, low_mb=int(night.get("reserve_mb") or 2000), need_mb=cap, dry_run=args.dry_run, t3_resumes=bool(probe.t3(box.base).get("resume_after_limit")),
+                          peers=args.peer, low_mb=int(night.get("reserve_mb") or 2000), need_mb=cap, dry_run=args.dry_run, t3_resumes=bool(t3_facts.get("resume_after_limit")),
                           state=state, keep=keep, emit=emit)
             helper = keep_awake(int(args.hours * 3600) + 60) if args.awake else None
             earlier = sum(len(times) for kinds in state["sent"].values() for times in kinds.values())
@@ -448,7 +462,7 @@ def run(cfg: dict, args) -> int:
                       + "; ".join(watch.names.values()) + f". Log: {paths.tilde(path)}"
                       + (f". Earlier this night: {earlier} message{'s' if earlier != 1 else ''} sent, {len(state['alerts'])} alert{'s' if len(state['alerts']) != 1 else ''} raised; they are not repeated" if earlier or state["alerts"] else "")
                       + ("" if not args.awake else ". Holding this box awake" if helper else ". COULD NOT hold this box awake: caffeinate or systemd-inhibit is missing or was refused"))
-            keep()  # `jass night add` reads the deadline from it
+            keep()  # `jass night add` reads the deadline from it, `jass night check` the usage
             previous = stop_on([signal.SIGTERM, signal.SIGHUP])
             try:
                 while box.now() < until:

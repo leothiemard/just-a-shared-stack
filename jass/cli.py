@@ -147,7 +147,7 @@ def cmd_night(args) -> int:
     except (JassError, sqlite3.Error) as error:
         threads, problem = None, str(error)
     facts = probe.collect()
-    facts["t3"] = probe.t3(store.parent.parent)
+    facts["t3"] = dict(probe.t3(store.parent.parent), usage_start=watch.usage_start(watch.Box(store).now()))
     facts["logins"] = logins.collect(cfg)
     rows = check.report(cfg, facts, threads, problem, hours=args.hours, agents=agents or 1, needs=args.need, peers=args.peer)
     if args.json:

@@ -676,6 +676,28 @@ class CommandTests(Sandbox):
         self.assertIn("added  Lane B", night(START + dt.timedelta(seconds=20)))          # started again before the deadline
         self.assertNotIn("added  Lane B", night(START + dt.timedelta(hours=20)))  # another night
 
+    def test_the_first_watch_of_a_night_keeps_the_usage_it_started_from(self):
+        cache = self.base / "t3" / "caches" / "claudeAgent.json"
+        cache.parent.mkdir()
+
+        def usage(percent, checked):
+            cache.write_text(json.dumps({"enabled": True, "installed": True, "status": "ready", "displayName": "Claude", "auth": {"status": "authenticated"},
+                                         "usageLimits": {"checkedAt": checked, "windows": [{"label": "Weekly", "usedPercent": percent}]}}))
+
+        def night(start):
+            with mock.patch.object(watch.Box, "online", return_value=True), mock.patch.object(watch.Box, "available_mb", return_value=9000), \
+                    mock.patch.object(watch.Box, "sleep", lambda self, seconds: None), mock.patch.object(watch.Box, "now", side_effect=[start + dt.timedelta(seconds=n) for n in range(60)]):
+                self.ok("night", "watch", "--thread", "Lane A", "--hours", "0.01", "--log", str(self.base / "w.log"))
+
+        first = {"Claude": {"at": "2026-01-10T22:58:00.000Z", "windows": {"Weekly": [70.0, None]}}}
+        usage(70, "2026-01-10T22:58:00.000Z")
+        night(START)
+        usage(80, "2026-01-11T02:58:00.000Z")
+        self.assertEqual(watch.usage_start(START), first)
+        night(START + dt.timedelta(seconds=20))  # started again before the deadline
+        self.assertEqual(watch.usage_start(START), first)
+        self.assertEqual(watch.usage_start(START + dt.timedelta(hours=20)), {})  # no night is on
+
     def test_watch_runs_until_the_deadline_and_writes_its_log(self):
         log = self.base / "watch.log"
         with mock.patch.object(watch.Box, "online", return_value=True), mock.patch.object(watch.Box, "available_mb", return_value=9000), \

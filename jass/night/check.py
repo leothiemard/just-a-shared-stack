@@ -6,6 +6,7 @@ A `fail` is something that has stopped a night before; the detail names the comm
 
 from __future__ import annotations
 
+import datetime as dt
 import subprocess
 import time
 
@@ -178,6 +179,26 @@ def peer_rows(peers: list[str]) -> list[tuple]:
     return rows
 
 
+def pace(start: dict, provider: dict, window: dict, hours: float) -> str:
+    """How fast a quota window filled since the night's first watch started, and where that lands; empty when it cannot be told.
+
+    Readings are whole percents, so less than half an hour between them says nothing. A window that reset in between starts over."""
+    before, resets = (start or {}).get("windows", {}).get(window["label"], (None, None))
+    try:
+        since, now = (dt.datetime.fromisoformat(str(text).replace("Z", "+00:00")) for text in ((start or {}).get("at"), provider.get("checked")))
+        passed = (now - since).total_seconds() / 3600
+    except (TypeError, ValueError):
+        return ""
+    if before is None or passed < 0.5 or window["used"] < before or (resets is not None and passed >= resets):
+        return ""
+    gained = window["used"] - before
+    ahead = hours if window["resets_in_hours"] is None else min(hours, window["resets_in_hours"])
+    lands = window["used"] + gained / passed * ahead
+    until = f"in {hours:g} h" if ahead == hours else "at its reset"
+    return (f"{gained:.0f} points since {since.astimezone(dt.timezone.utc):%H:%M} UTC, {gained / passed:.1f} an hour: at this pace "
+            + (f"the limit is reached in {(100 - window['used']) / (gained / passed):.1f} h" if lands >= 100 else f"about {lands:.0f}% {until}"))
+
+
 def t3_rows(t3: dict, hours: float, in_use: set | None = None) -> list[tuple]:
     """Providers signed in and with quota left for the night, and T3 Code's own night settings.
 
@@ -191,12 +212,13 @@ def t3_rows(t3: dict, hours: float, in_use: set | None = None) -> list[tuple]:
             rows.append(("fail" if used else "warn", "provider", f"{name} is not signed in or not ready in T3 Code; threads on it fail at their first turn"
                          + ("" if used else ". No recent thread uses it; sign in if a lane will")))
             continue
+        start = t3.get("usage_start", {}).get(name)
         tight = [w for w in provider["windows"] if w["used"] >= 70 and (w["resets_in_hours"] is None or w["resets_in_hours"] > 1)]
         for window in tight:
             reset = f", resets in {window['resets_in_hours']} h" if window["resets_in_hours"] is not None else ""
             spent = window["used"] >= 95
             rows.append(("fail" if spent else "warn", "usage", f"{name} {window['label']}: {window['used']:.0f}% used{reset}. "
-                         + ("Threads on it will stop almost at once" if spent else f"{hours:g} hours of agents may reach the limit")))
+                         + ("Threads on it will stop almost at once" if spent else pace(start, provider, window, hours) or f"{hours:g} hours of agents may reach the limit")))
         if not tight:
             used = ", ".join(f"{w['label']} {w['used']:.0f}%" for w in provider["windows"]) or "no quota figures yet"
             rows.append(("ok", "usage", f"{name} ({provider['plan'] or 'signed in'}): {used}"))
