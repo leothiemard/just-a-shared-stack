@@ -520,6 +520,16 @@ class WatchTests(Sandbox):
         self.tick(w, times=30)
         self.assertEqual((len(self.box.sent), w.alerts, len(self.logged("done"))), (1, 0, 1))
 
+    def test_a_delegate_with_no_run_is_an_alert_not_a_finished_task(self):
+        self.lane("top", "running")
+        self.store.thread("native", title="Explore the repo", parent="top")
+        self.store.subagent("top", "native", "provider_native", status="failed")
+        picked = t3state.pick(t3state.snapshot(self.path, delegates=True), ["native"])
+        w = watch.Watch(self.box, picked, START + dt.timedelta(hours=8), keep_going=True, emit=self.lines.append)
+        self.tick(w, times=30)
+        self.assertEqual((w.alerts, self.logged("done"), self.box.sent), (1, [], []))
+        self.assertIn("has no run of its own", self.logged("ALERT")[0])
+
     def test_an_idle_compaction_is_not_a_second_end(self):
         self.lane("a")
         w = self.watch("a")

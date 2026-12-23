@@ -344,6 +344,9 @@ class Watch:
             self.alert(thread["id"], f"waiting#{thread['run']}", f"failed and not resumed for {int(waited.total_seconds() // 60)} minutes: still waiting for {what}")
 
     def ended(self, thread: dict, now: dt.datetime) -> None:
+        if thread["delegate"] and not thread["run"]:  # its provider runs it inside the parent, or it never started: no failure of it would show here
+            self.alert(thread["id"], "no-run", "this delegate has no run of its own in the T3 store, so the watch cannot see it work or fail. Watch the thread that started it")
+            return
         if thread["delegate"]:  # it finished its task, and T3 Code gave the result to the thread that asked: nothing to remind it of
             if (thread["id"], thread["run"], "done") not in self.noted:
                 self.noted[(thread["id"], thread["run"], "done")] = now

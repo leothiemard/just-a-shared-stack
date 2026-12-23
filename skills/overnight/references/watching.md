@@ -16,6 +16,7 @@ You are the watcher: a thread that keeps other threads working until the deadlin
 | `ended at ... with the night running` | Seen only without `--keep-going`. Read its last message; give it the next most useful work in its lane, or leave it if the lane is truly finished. |
 | `again after being resumed N times` | It keeps failing. Read the failure. After memory kills, give it reading-only work or stop the lane; do not restart it into the same command. |
 | `again after being reminded N times` | It keeps ending early. Read its last message; give it concrete work or leave the lane finished. |
+| `this delegate has no run of its own` | The watch cannot see it: a subagent its provider runs inside the parent, or one that never started. Name the parent with `jass night add` if it is not watched yet. |
 | `answered the reminder within 5 minutes` | It says its lane is finished or needs the owner. Read its last message; give it new work only if the plan has some. |
 | `failed and not resumed for N minutes` | The box has had no memory or no network for that long. For memory, look at what fills it with `jass night check`; stop a lane if the agents do not fit. |
 | `refused the sign-in` | The provider needs the owner to sign in again. Nothing until then. |
