@@ -153,9 +153,10 @@ def loads(text) -> dict:
     return value if isinstance(value, dict) else {}
 
 
-def snapshot(store: Path, only: list[str] | None = None) -> list[dict]:
-    """One dict per top-level thread that is not archived or deleted: id, title, state, detail, failure, reset, since, run, provider, asks.
+def snapshot(store: Path, only: list[str] | None = None, delegates: bool = False) -> list[dict]:
+    """One dict per thread that is not archived or deleted: id, title, delegate, state, detail, failure, reset, since, run, provider, asks.
 
+    Without `only` these are the top-level threads, and with `delegates` the threads they delegated to as well.
     `asks` names the set of requests that wait for the owner, so a new request is told from one already seen."""
     out = []
     with opened(store) as conn:
@@ -165,7 +166,8 @@ def snapshot(store: Path, only: list[str] | None = None) -> list[dict]:
             f" WHERE deleted_at IS NULL AND archived_at IS NULL"
         ).fetchall()
         for thread_id, title, provider_thread, parent, relationship, provider in rows:
-            if (parent and relationship != "fork") or (only is not None and thread_id not in only):  # a fork is a thread of its own
+            delegate = bool(parent) and relationship != "fork"  # a fork is a thread of its own
+            if (delegate and not delegates) if only is None else thread_id not in only:
                 continue
             runs = conn.execute(f"SELECT ordinal, status, requested_at, completed_at, run_id FROM {T}runs WHERE thread_id = ? ORDER BY ordinal", (thread_id,)).fetchall()
             while runs and conn.execute(IDLE_COMPACTION, (runs[-1][4],)).fetchone():
@@ -189,7 +191,7 @@ def snapshot(store: Path, only: list[str] | None = None) -> list[dict]:
                 failure = loads(found[0]) if found else {}
             state, detail = classify([(run[0], run[1]) for run in runs], children, background, requests, failure, watched_prs(json.loads(pull_requests or "[]")))
             since = (last[-1][3] or last[-1][2]) if last else ""
-            out.append({"id": thread_id, "title": title or "", "state": state, "detail": detail, "since": since or "", "run": runs[-1][0] if runs else 0, "provider": provider or "", "asks": asks,
+            out.append({"id": thread_id, "title": title or "", "delegate": delegate, "state": state, "detail": detail, "since": since or "", "run": runs[-1][0] if runs else 0, "provider": provider or "", "asks": asks,
                         "failure": failure_kind(failure) if state == "failed" else "", "reset": str(failure.get("resetAt") or "") if state == "failed" else ""})
     return out
 
@@ -201,13 +203,16 @@ def going(store: Path) -> int:
 
 
 def pick(threads: list[dict], wanted: list[str]) -> list[dict]:
-    """The threads named by id, id prefix or a piece of the title; each name must match exactly one."""
+    """The threads named by id, id prefix or a piece of the title; each name must match exactly one.
+
+    A delegate counts only for a name no top-level thread has, and by its title only until it has ended: titles of delegates repeat."""
     chosen = []
     for name in wanted:
         exact = [t for t in threads if t["id"] == name]
-        found = exact or [t for t in threads if t["id"].startswith(name) or name.lower() in t["title"].lower()]
+        matches = [t for t in threads if t["id"].startswith(name) or name.lower() in t["title"].lower()]
+        found = exact or [t for t in matches if not t["delegate"]] or [t for t in matches if t["state"] != "ended" or t["id"].startswith(name)]
         if len(found) != 1:
-            names = "; ".join(f"{t['title']} ({t['id'][:24]})" for t in found[:6])
+            names = "; ".join(f"{t['title']} ({t['id'] if t['delegate'] else t['id'][:24]})" for t in found[:6])
             raise JassError(f"`{name}` matches {len(found)} threads" + (f": {names}" if found else "") + ". Use a longer piece of the title or the thread id.")
         if found[0] not in chosen:
             chosen.append(found[0])

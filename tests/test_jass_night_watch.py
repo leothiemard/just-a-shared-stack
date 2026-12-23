@@ -203,6 +203,17 @@ class StateTests(Sandbox):
             with self.assertRaises(JassError):
                 t3state.pick(threads, [name])
 
+    def test_pick_finds_a_delegate_no_thread_is_named_like(self):
+        self.lane("top", title="Rework the parser")
+        for name, status, title in (("child-1", "running", "Review the parser"), ("child-2", "completed", "Review the parser"), ("child-3", "running", "Rework the parser tests")):
+            self.store.thread(name, title=title, parent="top")
+            self.store.turn(name, "Go", "", status=status)
+        self.assertEqual(set(self.states()), {"top"})
+        threads = t3state.snapshot(self.path, delegates=True)
+        self.assertEqual([t["id"] for t in t3state.pick(threads, ["review the", "rework the", "child-2"])], ["child-1", "top", "child-2"])
+        with self.assertRaisesRegex(JassError, "matches 3 threads.*child-3"):
+            t3state.pick(threads, ["child"])
+
     def test_a_changed_store_is_refused_and_a_missing_one_named(self):
         self.store.drop_column(f"{t3fixture.T}runs", "requested_at")
         with self.assertRaisesRegex(JassError, "requested_at"):
@@ -483,6 +494,19 @@ class WatchTests(Sandbox):
         self.assertEqual(w.alerts, 0)
         self.assertIn("standing mandate", self.box.sent[0][1])
         self.assertIn("until 07:00 UTC", self.box.sent[0][1])
+
+    def test_a_delegate_is_resumed_but_its_end_is_only_logged(self):
+        self.lane("top", "running")
+        self.store.thread("child", title="Lane child", parent="top")
+        run = self.store.turn("child", "Go", "", status="failed")
+        self.store.item("child", "error", "failed", failure=DNS)
+        picked = t3state.pick(t3state.snapshot(self.path, delegates=True), ["child"])
+        w = watch.Watch(self.box, picked, START + dt.timedelta(hours=8), keep_going=True, emit=self.lines.append)
+        self.tick(w, times=4)
+        self.assertEqual([thread for thread, _ in self.box.sent], ["child"])
+        self.store.set_run(run, "completed")
+        self.tick(w, times=30)
+        self.assertEqual((len(self.box.sent), w.alerts, len(self.logged("done"))), (1, 0, 1))
 
     def test_an_idle_compaction_is_not_a_second_end(self):
         self.lane("a")

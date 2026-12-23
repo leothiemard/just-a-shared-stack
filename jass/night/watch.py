@@ -110,8 +110,8 @@ class Box:
     def sleep(self, seconds: float) -> None:
         time.sleep(seconds)
 
-    def threads(self, ids: list[str]) -> list[dict]:
-        return t3state.snapshot(self.store, ids)
+    def threads(self, ids: list[str] | None, delegates: bool = False) -> list[dict]:
+        return t3state.snapshot(self.store, ids, delegates)
 
     def send(self, thread_id: str, message: str) -> str:
         """Send `message` to the thread through `t3 thread send`. Returns an empty string, or why it failed."""
@@ -147,7 +147,7 @@ class Watch:
         self.keep = keep or (lambda: None)                     # called when the state changed, to save it
         self.seen: dict[str, tuple[str, dt.datetime]] = {}   # thread -> (state and run, first seen)
         self.tried: dict[str, dt.datetime] = {}                # thread -> last attempt to send, delivered or not
-        self.noted: dict[tuple, dt.datetime] = {}              # (thread, run) -> when it began to wait for the box
+        self.noted: dict[tuple, dt.datetime] = {}              # (thread, run) -> when it began to wait for the box, or was logged as done
         self.broken: dt.datetime | None = None                 # since when every poll has failed
         self.flags: dict[str, bool] = {}                       # last value of net, memory, the store, each peer and thread
         self.since: dict[str, dt.datetime] = {}                # when a flag last turned bad
@@ -312,6 +312,11 @@ class Watch:
             self.alert(thread["id"], f"waiting#{thread['run']}", f"failed and not resumed for {int(waited.total_seconds() // 60)} minutes: still waiting for {what}")
 
     def ended(self, thread: dict, now: dt.datetime) -> None:
+        if thread["delegate"]:  # it finished its task, and T3 Code gave the result to the thread that asked: nothing to remind it of
+            if (thread["id"], thread["run"], "done") not in self.noted:
+                self.noted[(thread["id"], thread["run"], "done")] = now
+                self.log("done", f"{self.names[thread['id']]}: this delegate ended at {thread['since'][11:16] or '?'} UTC")
+            return
         if now >= self.until - self.wind_down:
             return
         if not self.keep_going:
@@ -374,7 +379,7 @@ def run(cfg: dict, args) -> int:
     store = t3state.store_path(cfg)
     t3 = shutil.which("t3")
     box = Box(store, t3 or "t3")
-    threads = t3state.pick(box.threads(None), args.thread)
+    threads = t3state.pick(box.threads(None, delegates=True), args.thread)
     if not t3 and not args.dry_run and (not args.no_resume or args.keep_going):
         raise JassError("`t3` is not on PATH here, so the watch could not message a thread. Start it where `t3` runs "
                         "(under systemd-run, add `--setenv=PATH=\"$PATH\"`), or pass --dry-run.")
@@ -447,7 +452,7 @@ def run(cfg: dict, args) -> int:
 def status(cfg: dict, wanted: list[str], hours: float = 24) -> str:
     """One line per thread, for a quick look or a watcher's tick."""
     box = Box(t3state.store_path(cfg))
-    threads = box.threads(None)
+    threads = box.threads(None, delegates=bool(wanted))
     if wanted:
         threads = t3state.pick(threads, wanted)
     else:

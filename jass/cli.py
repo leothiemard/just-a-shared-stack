@@ -262,7 +262,7 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument("--peer", action="append", default=[], metavar="HOST[:PORT]", help="another machine that must answer; repeatable")
     c.add_argument("--json", action="store_true")
     w = actions.add_parser("watch", help="watchdog: resume threads whose run failed, report what needs a person. Runs in the foreground until --hours pass")
-    w.add_argument("--thread", action="append", required=True, metavar="NAME", help="a thread to watch: its id, the start of its id, or a piece of its title; repeatable")
+    w.add_argument("--thread", action="append", required=True, metavar="NAME", help="a thread or a running delegate to watch: its id, the start of its id, or a piece of its title; repeatable")
     w.add_argument("--hours", type=float, default=8, help="how long to watch (default 8)")
     w.add_argument("--interval", type=int, default=60, help="seconds between polls (default 60)")
     w.add_argument("--no-resume", action="store_true", help="report failed runs instead of sending them a message to continue")
