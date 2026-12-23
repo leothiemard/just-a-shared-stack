@@ -148,6 +148,12 @@ class Store:
                          (self.next_id("sa"), parent, child, origin, status, started or stamp(300), completed,
                           json.dumps({"title": title, "model": model})))
 
+    def watch_pull_request(self, thread_id: str, number: int, field: str = "watch", source: str = "agent") -> None:
+        """A pull request on the thread with a watch that runs (`watch`) or is over (`endedWatch`)."""
+        entry = {"number": number, "source": source, field: {"startedAt": stamp(60), "checksPending": False}}
+        with self.db() as conn:
+            conn.execute(f"UPDATE {T}threads SET payload_json = json_insert(payload_json, '$.pullRequests[#]', json(?)) WHERE thread_id = ?", (json.dumps(entry), thread_id))
+
     def pull_request(self, thread_id: str, url: str) -> None:
         with self.db() as conn:
             conn.execute("INSERT INTO projection_thread_pull_requests VALUES (?, ?)", (thread_id, url))

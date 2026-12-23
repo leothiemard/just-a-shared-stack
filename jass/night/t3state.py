@@ -9,7 +9,8 @@ delegate or a background command still works for it, so a watcher needs more tha
                thread again. T3 leaves a link card `waiting` after its run, and builds older than the one that
                closes cards on settle left it `waiting` for good.
 - `delegated`  no run is going, but a child agent of this thread still is.
-- `background` no run is going, but T3 lists a background command or task the thread still waits on.
+- `background` no run is going, but T3 lists a background command or task the thread still waits on, or it watches
+               a pull request, whose changes start its next run.
 - `failed`     the last run failed; `failure` is `memory`, `network`, `limit`, `auth` or `other`. It wins over
                `delegated` and `background`: what a killed run had started is usually dead with it.
 - `stopped`    the last run was interrupted or cancelled, by a person or another agent.
@@ -113,7 +114,7 @@ def failure_kind(failure: dict) -> str:
     return "other"
 
 
-def classify(runs: list[tuple], children: int, background: list[str], requests: list[str], failure: dict) -> tuple[str, str]:
+def classify(runs: list[tuple], children: int, background: list[str], requests: list[str], failure: dict, watched: list[str]) -> tuple[str, str]:
     """(state, detail) from a thread's runs as (ordinal, status), oldest first, and what is pending around them."""
     if requests:
         return "blocked", "waits for the owner: " + ", ".join(sorted(set(r.replace("_", " ").replace("-", " ") for r in requests)))
@@ -132,9 +133,16 @@ def classify(runs: list[tuple], children: int, background: list[str], requests: 
         return "stopped", f"run {ordinal} was {status}"
     if runs and runs[-1][1] == "queued" and runs[-1][0] > ordinal:
         return "stuck", f"run {runs[-1][0]} is queued with nothing running ahead of it"
+    if watched:
+        return "background", "watches pull request " + ", ".join(watched)
     if not settled:
         return "ended", "no runs yet"
     return "ended", f"run {ordinal} {status}"
+
+
+def watched_prs(pull_requests) -> list[str]:
+    """The pull requests a thread watches, as T3 counts them: a watch that ended has moved to `endedWatch`."""
+    return [f"#{pr.get('number')}" for pr in pull_requests or [] if isinstance(pr, dict) and pr.get("watch") and pr.get("source") != "stack-dismissed"]
 
 
 def loads(text) -> dict:
@@ -171,6 +179,7 @@ def snapshot(store: Path, only: list[str] | None = None) -> list[dict]:
             pending = conn.execute(f"SELECT payload_json FROM {T}provider_threads WHERE provider_thread_id = ?", (provider_thread,)).fetchone()
             tasks = loads(pending[0]).get("pendingBackgroundTasks") if pending else None
             background = [str(task.get("kind") or "task").replace("_", " ") for task in tasks or [] if isinstance(task, dict)]
+            (pull_requests,) = conn.execute(f"SELECT json_extract(payload_json, '$.pullRequests') FROM {T}threads WHERE thread_id = ?", (thread_id,)).fetchone()
             failure = {}
             last = [run for run in runs if run[1] != "queued"]
             if last and last[-1][1] == "failed":
@@ -178,7 +187,7 @@ def snapshot(store: Path, only: list[str] | None = None) -> list[dict]:
                     f"SELECT json_extract(payload_json, '$.failure') FROM {T}turn_items WHERE thread_id = ? AND run_id = ? AND type = 'error' AND status = 'failed'"
                     f" ORDER BY updated_at DESC LIMIT 1", (thread_id, last[-1][4])).fetchone()  # this run's own error, never an earlier run's
                 failure = loads(found[0]) if found else {}
-            state, detail = classify([(run[0], run[1]) for run in runs], children, background, requests, failure)
+            state, detail = classify([(run[0], run[1]) for run in runs], children, background, requests, failure, watched_prs(json.loads(pull_requests or "[]")))
             since = (last[-1][3] or last[-1][2]) if last else ""
             out.append({"id": thread_id, "title": title or "", "state": state, "detail": detail, "since": since or "", "run": runs[-1][0] if runs else 0, "provider": provider or "", "asks": asks,
                         "failure": failure_kind(failure) if state == "failed" else "", "reset": str(failure.get("resetAt") or "") if state == "failed" else ""})

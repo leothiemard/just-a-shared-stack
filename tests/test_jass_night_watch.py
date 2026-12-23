@@ -165,6 +165,19 @@ class StateTests(Sandbox):
         self.store.item("secret-done", "secret_request", "waiting", secretStatus="pending")
         self.assertEqual(self.states(), {"moved-on": "ended", "agent-wrote": "blocked", "typed-compact": "ended", "asked-last": "blocked", "secret-done": "ended"})
 
+    def test_a_watched_pull_request_is_background_work_until_its_watch_ends(self):
+        for name, status in (("watching", "completed"), ("over", "completed"), ("dismissed", "completed"), ("broke", "failed"), ("queue", "completed")):
+            self.lane(name, status)
+        self.store.watch_pull_request("watching", 11)
+        self.store.watch_pull_request("watching", 12)
+        self.store.watch_pull_request("over", 13, field="endedWatch")
+        self.store.watch_pull_request("dismissed", 14, source="stack-dismissed")
+        self.store.watch_pull_request("broke", 15)
+        self.store.watch_pull_request("queue", 16)
+        self.store.turn("queue", "Queued and never started", "", status="queued")
+        self.assertEqual(self.states(), {"watching": "background", "over": "ended", "dismissed": "ended", "broke": "failed", "queue": "stuck"})
+        self.assertEqual({t["id"]: t["detail"] for t in t3state.snapshot(self.path)}["watching"], "watches pull request #11, #12")
+
     def test_an_idle_compaction_leaves_the_state_of_the_run_before_it(self):
         for name, status in (("done", "completed"), ("broke", "failed"), ("halted", "interrupted")):
             self.lane(name, status)
@@ -449,7 +462,9 @@ class WatchTests(Sandbox):
         self.store.subagent("delegated", "child", "app_owned", status="running")
         self.lane("waiting")
         self.store.background("waiting", "command")
-        w = self.watch("busy", "delegated", "waiting", keep_going=True)
+        self.lane("reviewed")
+        self.store.watch_pull_request("reviewed", 11)
+        w = self.watch("busy", "delegated", "waiting", "reviewed", keep_going=True)
         self.tick(w, minutes=20, times=6)
         self.assertEqual((self.box.sent, w.alerts, self.lines), ([], 0, []))
 
