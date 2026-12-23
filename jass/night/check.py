@@ -179,27 +179,29 @@ def peer_rows(peers: list[str]) -> list[tuple]:
     return rows
 
 
-def pace(start: dict, provider: dict, window: dict, hours: float) -> str:
+def pace(start: dict, provider: dict, window: dict, hours: float, now: dt.datetime) -> str:
     """How fast a quota window filled since the night's first watch started, and where that lands; empty when it cannot be told.
 
-    Readings are whole percents, so less than half an hour between them says nothing. A window that reset in between starts over."""
-    before, resets = (start or {}).get("windows", {}).get(window["label"], (None, None))
+    Readings are whole percents, so less than half an hour between them says nothing. A window that ends at another
+    time than the first reading said was reset in between, early or on time, and its figures do not compare."""
     try:
-        since, now = (dt.datetime.fromisoformat(str(text).replace("Z", "+00:00")) for text in ((start or {}).get("at"), provider.get("checked")))
-        passed = (now - since).total_seconds() / 3600
-    except (TypeError, ValueError):
+        before, resets = start["windows"][window["label"]]
+        since, read = (dt.datetime.fromisoformat(text.replace("Z", "+00:00")) for text in (start["at"], provider["checked"]))
+        passed, age = (read - since).total_seconds() / 3600, max(0, (now - read).total_seconds() / 3600)
+        moved = (now - since).total_seconds() / 3600 + window["resets_in_hours"] - resets
+        gained = window["used"] - before
+    except (KeyError, TypeError, ValueError, AttributeError):
         return ""
-    if before is None or passed < 0.5 or window["used"] < before or (resets is not None and passed >= resets):
+    if passed < 0.5 or gained < 0 or abs(moved) > 0.25:
         return ""
-    gained = window["used"] - before
-    ahead = hours if window["resets_in_hours"] is None else min(hours, window["resets_in_hours"])
-    lands = window["used"] + gained / passed * ahead
+    rate, ahead = gained / passed, min(hours, window["resets_in_hours"])
+    lands = window["used"] + rate * (age + ahead)  # the reading is `age` hours old, and the agents went on
     until = f"in {hours:g} h" if ahead == hours else "at its reset"
-    return (f"{gained:.0f} points since {since.astimezone(dt.timezone.utc):%H:%M} UTC, {gained / passed:.1f} an hour: at this pace "
-            + (f"the limit is reached in {(100 - window['used']) / (gained / passed):.1f} h" if lands >= 100 else f"about {lands:.0f}% {until}"))
+    return (f"{gained:.0f} points since {since.astimezone(dt.timezone.utc):%H:%M} UTC, {rate:.1f} an hour: at this pace "
+            + (f"the limit is reached in {max(0, (100 - window['used']) / rate - age):.1f} h" if lands >= 100 else f"about {lands:.0f}% {until}"))
 
 
-def t3_rows(t3: dict, hours: float, in_use: set | None = None) -> list[tuple]:
+def t3_rows(t3: dict, hours: float, in_use: set | None = None, now: dt.datetime | None = None) -> list[tuple]:
     """Providers signed in and with quota left for the night, and T3 Code's own night settings.
 
     `in_use` holds the providers of threads that are working or worked lately; one of those signed out is a `fail`."""
@@ -218,7 +220,7 @@ def t3_rows(t3: dict, hours: float, in_use: set | None = None) -> list[tuple]:
             reset = f", resets in {window['resets_in_hours']} h" if window["resets_in_hours"] is not None else ""
             spent = window["used"] >= 95
             rows.append(("fail" if spent else "warn", "usage", f"{name} {window['label']}: {window['used']:.0f}% used{reset}. "
-                         + ("Threads on it will stop almost at once" if spent else pace(start, provider, window, hours) or f"{hours:g} hours of agents may reach the limit")))
+                         + ("Threads on it will stop almost at once" if spent else pace(start, provider, window, hours, now or dt.datetime.now(dt.timezone.utc)) or f"{hours:g} hours of agents may reach the limit")))
         if not tight:
             used = ", ".join(f"{w['label']} {w['used']:.0f}%" for w in provider["windows"]) or "no quota figures yet"
             rows.append(("ok", "usage", f"{name} ({provider['plan'] or 'signed in'}): {used}"))

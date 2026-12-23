@@ -730,7 +730,7 @@ class CommandTests(Sandbox):
                     mock.patch.object(watch.Box, "sleep", lambda self, seconds: None), mock.patch.object(watch.Box, "now", side_effect=[start + dt.timedelta(seconds=n) for n in range(60)]):
                 self.ok("night", "watch", "--thread", "Lane A", "--hours", "0.01", "--log", str(self.base / "w.log"))
 
-        first = {"Claude": {"at": "2026-01-10T22:58:00.000Z", "windows": {"Weekly": [70.0, None]}}}
+        first = {"Claude": {"at": START.isoformat(), "windows": {"Weekly": [70.0, None]}}}
         usage(70, "2026-01-10T22:58:00.000Z")
         night(START)
         usage(80, "2026-01-11T02:58:00.000Z")

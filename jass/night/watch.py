@@ -97,9 +97,11 @@ def fresh_state(raw: dict, now: dt.datetime) -> dict:
     return state
 
 
-def usage_mark(providers: dict) -> dict:
-    """The quota readings the night starts from, for the pace in `jass night check`: provider -> when it was read, and percent used and hours to the reset per window."""
-    return {name: {"at": p["checked"], "windows": {w["label"]: [w["used"], w["resets_in_hours"]] for w in p["windows"]}} for name, p in providers.items() if p.get("checked") and p["windows"]}
+def usage_mark(providers: dict, now: dt.datetime) -> dict:
+    """The quota readings the night starts from, for the pace in `jass night check`: provider -> percent used and hours to the reset per window at `now`.
+
+    T3 Code may have read a provider hours before; what was used since then counts to the night, so the pace errs to the high side."""
+    return {name: {"at": now.isoformat(), "windows": {w["label"]: [w["used"], w["resets_in_hours"]] for w in p["windows"]}} for name, p in providers.items() if p.get("checked") and p["windows"]}
 
 
 def usage_start(now: dt.datetime) -> dict:
@@ -464,7 +466,7 @@ def run(cfg: dict, args) -> int:
 
             night = cfg.get("night", {})
             t3_facts = probe.t3(box.base)
-            state.setdefault("usage", usage_mark(t3_facts["providers"]))
+            state.setdefault("usage", usage_mark(t3_facts["providers"], start))
             cap = int(night.get("heavy_mb") or 3000)  # room one heavy command may take, also where the box sets no cap
             watch = Watch(box, threads, until, resume=not args.no_resume, keep_going=args.keep_going, max_nudges=args.max_messages,
                           peers=args.peer, low_mb=int(night.get("reserve_mb") or 2000), need_mb=cap, dry_run=args.dry_run, t3_resumes=bool(t3_facts.get("resume_after_limit")),

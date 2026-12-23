@@ -128,10 +128,11 @@ def t3(base: Path) -> dict:
             cache = {}
         if isinstance(cache, dict) and cache.get("enabled") and cache.get("installed"):
             auth = cache.get("auth") if isinstance(cache.get("auth"), dict) else {}
+            limits = cache.get("usageLimits") if isinstance(cache.get("usageLimits"), dict) else {}
             providers[cache.get("displayName") or name] = {
                 "id": name, "ready": cache.get("status") == "ready", "signed_in": auth.get("status") == "authenticated",
                 "plan": str(auth.get("label") or ""), "windows": parse_usage(text, time.time()),
-                "checked": str((cache.get("usageLimits") or {}).get("checkedAt") or ""),
+                "checked": str(limits.get("checkedAt") or ""),
             }
     try:
         settings = json.loads(read(str(base / "userdata" / "settings.json")) or "{}")

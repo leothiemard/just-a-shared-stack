@@ -1,3 +1,4 @@
+import datetime as dt
 import unittest
 from unittest import mock
 
@@ -254,25 +255,30 @@ class T3Tests(unittest.TestCase):
             (base / "userdata").mkdir()
             for name, enabled, status in (("claudeAgent", True, "authenticated"), ("antigravity", True, "unauthenticated"), ("grok", False, "unknown")):
                 (base / "caches" / f"{name}.json").write_text(json.dumps(
-                    {"enabled": enabled, "installed": enabled, "status": "ready", "displayName": name.title(), "auth": {"status": status}}))
+                    {"enabled": enabled, "installed": enabled, "status": "ready", "displayName": name.title(), "auth": {"status": status}, "usageLimits": ["another shape"]}))
             (base / "caches" / "broken.json").write_text("{")
             found = probe.t3(base)["providers"]
         self.assertEqual({name: (p["id"], p["signed_in"]) for name, p in found.items()},
                          {"Claudeagent": ("claudeAgent", True), "Antigravity": ("antigravity", False)})
 
     def test_the_pace_since_the_watch_started_replaces_the_guess(self):
-        def row(used, start=70.0, start_resets=94.0, checked="2026-01-11T03:00:00.000Z", **window):
+        def row(used, start=70.0, start_resets=94.0, checked="2026-01-11T03:00:00.000Z", now="03:00", **window):
             facts = self.t3([dict({"label": "Weekly", "used": used, "resets_in_hours": 90.0}, **window)],
-                            usage_start={"Claude": {"at": "2026-01-10T23:00:00.000Z", "windows": {"Weekly": [start, start_resets]}}})
+                            usage_start={"Claude": {"at": "2026-01-10T23:00:00+00:00", "windows": {"Weekly": [start, start_resets]}}})
             facts["providers"]["Claude"]["checked"] = checked
-            return detail(check.t3_rows(facts, 5), "usage")
+            return detail(check.t3_rows(facts, 5, now=dt.datetime.fromisoformat(f"2026-01-11T{now}:00+00:00")), "usage")
 
         self.assertIn("82% used, resets in 90.0 h. 12 points since 23:00 UTC, 3.0 an hour: at this pace about 97% in 5 h", row(82.0))
         self.assertIn("20 points since 23:00 UTC, 5.0 an hour: at this pace the limit is reached in 2.0 h", row(90.0))
-        self.assertIn("about 88% at its reset", row(82.0, resets_in_hours=2.0))
+        self.assertIn("about 88% at its reset", row(82.0, start_resets=6.0, resets_in_hours=2.0))
         self.assertIn("0 points since 23:00 UTC, 0.0 an hour: at this pace about 70% in 5 h", row(70.0))
-        for unknown in (row(82.0, start=95.0), row(82.0, checked="2026-01-10T23:10:00.000Z"), row(82.0, checked=""), row(82.0, label="Other"), row(82.0, start_resets=3.0)):
-            self.assertIn("5 hours of agents may reach the limit", unknown)  # used less, too short, no reading, a window not seen before, it reset
+        self.assertIn("5.0 an hour: at this pace the limit is reached in 1.0 h", row(90.0, now="04:00", resets_in_hours=89.0))  # the reading is an hour old
+        self.assertIn("the limit is reached in 0.0 h", row(90.0, now="06:00", resets_in_hours=87.0))
+        unknown = {"used less": row(82.0, start=95.0), "too short": row(82.0, checked="2026-01-10T23:10:00.000Z"), "one reading": row(82.0, checked="2026-01-10T22:58:00.000Z"),
+                   "no reading": row(82.0, checked=""), "a new window": row(82.0, label="Other"), "it reset on time": row(82.0, start_resets=3.0, resets_in_hours=167.0),
+                   "it reset early": row(82.0, resets_in_hours=166.0), "no reset time": row(82.0, start_resets=None, resets_in_hours=None), "no figures": row(82.0, start=None)}
+        for why, text in unknown.items():
+            self.assertIn("5 hours of agents may reach the limit", text, why)
 
     def test_usage_cache_parser(self):
         text = ('{"usageLimits": {"windows": [{"id": "seven_day", "label": "Weekly", "usedPercent": 91, "resetsAt": "2026-11-26T08:00:00.000Z"},'
