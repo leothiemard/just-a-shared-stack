@@ -136,8 +136,8 @@ def cmd_night(args) -> int:
     cfg = config.load()
     if args.action == "watch":
         return watch.run(cfg, args)
-    if args.action == "status":
-        print(watch.status(cfg, args.thread), end="")
+    if args.action in ("add", "status"):
+        print(getattr(watch, args.action)(cfg, args.thread), end="")
         return 0
     threads, problem, store = None, "", t3state.store_path(cfg)
     agents = args.agents
@@ -273,6 +273,8 @@ def parser() -> argparse.ArgumentParser:
     w.add_argument("--wake", action="store_true", help="exit 3 at the first alert, so a thread running this in the background wakes")
     w.add_argument("--dry-run", action="store_true", help="log what would be sent; send nothing")
     w.add_argument("--log", help="log file (default: a new file under ~/.cache/jass/night)")
+    n = actions.add_parser("add", help="name one more thread for the watch that is running, for a lane that started during the night")
+    n.add_argument("--thread", action="append", required=True, metavar="NAME", help="as for `watch`; repeatable")
     s = actions.add_parser("status", help="one line per thread: working, delegated, background, blocked, failed, stuck, stopped or ended")
     s.add_argument("--thread", action="append", default=[], metavar="NAME", help="default: threads active in the last 24 hours")
 

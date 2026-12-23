@@ -656,6 +656,26 @@ class CommandTests(Sandbox):
         self.assertEqual(code, 1)
         self.assertIn("already running", err)
 
+    def test_a_lane_added_during_the_night_is_watched_until_the_deadline(self):
+        code, _, err = self.jass("night", "add", "--thread", "Lane B")
+        self.assertEqual(code, 1)
+        self.assertIn("No night watch is running", err)
+        polls = []
+
+        def sleep(_box, _seconds):
+            polls.append(1)
+            if len(polls) == 1:
+                self.assertIn("Lane B", self.ok("night", "add", "--thread", "Lane B"))
+
+        def night(start):
+            with mock.patch.object(watch.Box, "online", return_value=True), mock.patch.object(watch.Box, "available_mb", return_value=9000), \
+                    mock.patch.object(watch.Box, "sleep", sleep), mock.patch.object(watch.Box, "now", side_effect=[start + dt.timedelta(seconds=n) for n in range(60)]):
+                return self.ok("night", "watch", "--thread", "Lane A", "--hours", "0.01", "--log", str(self.base / "w.log"))
+
+        self.assertEqual(night(START).count("added  Lane B: watched from now on"), 1)
+        self.assertIn("added  Lane B", night(START + dt.timedelta(seconds=20)))          # started again before the deadline
+        self.assertNotIn("added  Lane B", night(START + dt.timedelta(hours=20)))  # another night
+
     def test_watch_runs_until_the_deadline_and_writes_its_log(self):
         log = self.base / "watch.log"
         with mock.patch.object(watch.Box, "online", return_value=True), mock.patch.object(watch.Box, "available_mb", return_value=9000), \

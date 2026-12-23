@@ -27,7 +27,8 @@ You are the watcher: a thread that keeps other threads working until the deadlin
 | `every poll has failed since` | The watch is running but sees nothing. Check the lanes yourself with `jass night status` or by reading the threads until the deadline, and put the error in the report. |
 | `<box> stopped answering` | That box is asleep, off or cut off, and nothing here can wake it. Note the time for the report. |
 
-## Two rules that cost a night when broken
+## Rules that cost a night when broken
 
 - Before adding a lane or moving one onto a box, run `jass night check --agents <new count>` there. A box that was fine with five agents can lose all of them to the sixth.
+- A lane you start during the night is watched only once you name it: `jass night add --thread '<title or id>'`. The watch logs `added` at its next poll and keeps the lane when it is started again before its deadline.
 - Send a thread new work only through a message that keeps its brief: say what to do next, and that the same rules and deadline hold.

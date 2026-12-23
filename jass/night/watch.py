@@ -97,6 +97,19 @@ def save_state(path: Path, state: dict) -> None:
     os.replace(scratch, path)
 
 
+def lanes_path() -> Path:
+    return paths.private_dir(paths.cache_dir() / "night") / "watch-added.jsonl"
+
+
+def added_lanes(now: dt.datetime) -> list[str]:
+    """The threads `jass night add` named this night. Each line ends with the deadline of the watch it was added to."""
+    try:
+        lines = [t3state.loads(line) for line in lanes_path().read_text().splitlines()]
+    except (OSError, ValueError):
+        return []
+    return [str(line["id"]) for line in lines if line.get("id") and (moment(line.get("until", "")) or now) > now]
+
+
 class Box:
     """The watchdog's view of the machine. Everything that reads or acts goes through here."""
 
@@ -112,6 +125,9 @@ class Box:
 
     def threads(self, ids: list[str] | None, delegates: bool = False) -> list[dict]:
         return t3state.snapshot(self.store, ids, delegates)
+
+    def added(self) -> list[str]:
+        return added_lanes(self.now())
 
     def send(self, thread_id: str, message: str) -> str:
         """Send `message` to the thread through `t3 thread send`. Returns an empty string, or why it failed."""
@@ -245,7 +261,7 @@ class Watch:
             elif self.bad_for(f"peer {peer}") >= self.settle:
                 self.alert(peer, "quiet", f"stopped answering at {utc(self.since[f'peer {peer}'])}; its threads are frozen and nothing here can wake it")
         try:
-            threads = self.box.threads(list(self.names))
+            threads = self.box.threads([*self.names, *self.box.added()])
         except (sqlite3.Error, JassError) as error:  # busy, mid-write, moved or changed by a T3 Code update: keep trying
             self.flag("store", False, f"could not read the T3 store ({error}); trying again at each poll", "")
             if self.bad_for("store") >= self.settle:
@@ -253,6 +269,10 @@ class Watch:
             return
         self.flag("store", True, "", "the T3 store reads again")
         self.clear("this box", "store")
+        for thread in threads:
+            if thread["id"] not in self.names:
+                self.names[thread["id"]] = thread["title"] or thread["id"][:16]
+                self.log("added", f"{self.names[thread['id']]}: watched from now on")
         present = {thread["id"] for thread in threads}
         for thread_id, name in self.names.items():
             self.flag(f"thread {thread_id}", thread_id in present, f"{name} is no longer in the store (archived or deleted); it is not watched", f"{name} is back in the store")
@@ -428,6 +448,7 @@ def run(cfg: dict, args) -> int:
                       + "; ".join(watch.names.values()) + f". Log: {paths.tilde(path)}"
                       + (f". Earlier this night: {earlier} message{'s' if earlier != 1 else ''} sent, {len(state['alerts'])} alert{'s' if len(state['alerts']) != 1 else ''} raised; they are not repeated" if earlier or state["alerts"] else "")
                       + ("" if not args.awake else ". Holding this box awake" if helper else ". COULD NOT hold this box awake: caffeinate or systemd-inhibit is missing or was refused"))
+            keep()  # `jass night add` reads the deadline from it
             previous = stop_on([signal.SIGTERM, signal.SIGHUP])
             try:
                 while box.now() < until:
@@ -447,6 +468,25 @@ def run(cfg: dict, args) -> int:
                     helper.terminate()
             watch.log("stop", f"the night is over. {watch.summary()}")
     return 0
+
+
+def add(cfg: dict, wanted: list[str]) -> str:
+    """Name more threads for the watch that runs now; it reads them at its next poll, and so does one started again this night."""
+    box = Box(t3state.store_path(cfg))
+    threads = t3state.pick(box.threads(None, delegates=True), wanted)
+    folder = paths.cache_dir() / "night"
+    with paths.Lock(folder / "watch.lock") as free:
+        if free:
+            raise JassError("No night watch is running on this box. Name the thread when you start one: `jass night watch --thread ...`.")
+    try:
+        until = moment(json.loads((folder / "watch-state.json").read_text()).get("until", ""))
+    except (OSError, ValueError, AttributeError):
+        until = None
+    if not until or until <= box.now():
+        raise JassError("The running watch did not save its deadline (a --dry-run does not). Start it again with this thread named.")
+    with open(lanes_path(), "a") as handle:
+        handle.write("".join(json.dumps({"id": t["id"], "until": until.isoformat()}) + "\n" for t in threads))
+    return "Added until " + utc(until) + ": " + "; ".join(t["title"] or t["id"] for t in threads) + ". The watch logs `added` at its next poll.\n"
 
 
 def status(cfg: dict, wanted: list[str], hours: float = 24) -> str:
