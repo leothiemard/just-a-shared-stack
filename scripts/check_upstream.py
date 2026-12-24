@@ -190,22 +190,30 @@ def run_check(repo: Path, output: Path, selected: list[str] | None = None) -> di
     return report
 
 
+def exit_code(report: dict, fail_on_change: bool = False) -> int:
+    """1 when a check failed, so the result is unknown; 2 with `fail_on_change` when a scope awaits review; else 0."""
+    rows = [item for source in report["sources"] for item in source["items"]]
+    if any(item["status"] == "error" for item in rows):
+        return 1
+    return 2 if fail_on_change and any(item["status"] in ("changed", "removed") for item in rows) else 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", action="append", help="Check one configured source; repeat to select several.")
     parser.add_argument("--output", type=Path, help="New report directory; existing directories are never overwritten.")
+    parser.add_argument("--fail-on-change", action="store_true", help="Exit 2 when a scope has unreviewed upstream changes, so the check can serve as a proof command.")
     args = parser.parse_args()
     stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     output = args.output.expanduser().absolute() if args.output else REPO / ".local" / "upstream" / f"{stamp}-{uuid.uuid4().hex[:8]}"
     try:
         report = run_check(REPO, output, args.source)
-        rows = [item for source in report["sources"] for item in source["items"]]
         print(f"Report: {output / 'report.md'}")
         print(f"Machine-readable report: {output / 'report.json'}")
         for source in report["sources"]:
             for item in source["items"]:
                 print(f"{source['source']}/{item['id']}: {item['status']}")
-        return int(any(item["status"] == "error" for item in rows))
+        return exit_code(report, args.fail_on_change)
     except (OSError, ValueError, KeyError, TypeError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1

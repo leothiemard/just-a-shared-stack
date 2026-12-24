@@ -121,6 +121,16 @@ class UpstreamTests(unittest.TestCase):
         self.assertIn("unconfigured", markdown)
         self.assertIn("1 changed", markdown)
 
+    def test_exit_code_separates_unknown_from_awaiting_review(self):
+        def report(*statuses):
+            return {"sources": [{"items": [{"status": status} for status in statuses]}]}
+        self.assertEqual(checker.exit_code(report("unchanged", "changed")), 0)
+        self.assertEqual(checker.exit_code(report("unchanged"), fail_on_change=True), 0)
+        self.assertEqual(checker.exit_code(report("unchanged", "changed"), fail_on_change=True), 2)
+        self.assertEqual(checker.exit_code(report("removed"), fail_on_change=True), 2)
+        self.assertEqual(checker.exit_code(report("changed", "error"), fail_on_change=True), 1)
+        self.assertEqual(checker.exit_code(report("error")), 1)
+
     def test_existing_reports_and_source_directories_are_protected(self):
         personal = self.base / "personal"
         (personal / "skills").mkdir(parents=True)
