@@ -24,8 +24,8 @@ DEFAULTS = {
     "sessions": {"t3_store": ""},
     "sync": {"max_age_minutes": 30},
     # `jass night` and `jass heavy`: memory per agent and held back for the system, and the cap of one heavy command
-    # (null: a quarter of this box's memory; 0: no cap).
-    "night": {"agent_mb": 1500, "reserve_mb": 2000, "heavy_mb": None},
+    # (null: a quarter of this box's memory; 0: no cap), and how many run together (null: one per 4 cores and 16 GB).
+    "night": {"agent_mb": 1500, "reserve_mb": 2000, "heavy_mb": None, "heavy_slots": None},
     # `jass board`: Vercel Board tasks in `<channel>/<project>` run as T3 Code threads on this box. `projects` maps a
     # project key to its folder here; `base` is the ref a task's worktree starts from ('' for origin's default branch,
     # 'none' for no worktree); `worker` is the board profile ('' for worker-<box>); provider, model and options pick the

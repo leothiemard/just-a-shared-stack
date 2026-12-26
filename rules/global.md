@@ -16,6 +16,7 @@ The lore holds notes, lessons and session digests for every project and machine;
 
 - Stop only a process you started, by the PID or Rex block ID you recorded. Never kill by name, path pattern or port alone: those have taken down other projects' servers and a shared database.
 - With `rex` on PATH, long-running processes (dev servers, watchers, log tails) go in a `--focus=false` tab of the project's Rex session, so they outlive your thread and the user can watch them. The session label is the main checkout's directory name: `basename "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"`; reuse it from `rex ls` or create it. Outside a Rex pane (T3 threads), pass `-s <label>` to every command. At hand-back, leave needed servers running and name their tabs; close your other tabs.
+- Other threads share this box: run each test suite, build, install, whole-repository type check and browser suite as `jass heavy -- <command>`, which queues it until a slot is free. Waiting can outlast a foreground timeout, so start long ones in the background. Never put a dev server or watcher in a slot: it would hold the slot until it stops.
 - Without Rex, run them in your own shell; detach (`nohup`, `tmux`) only when asked.
 
 ## Pull requests

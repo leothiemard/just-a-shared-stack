@@ -1,9 +1,9 @@
-"""`jass heavy -- <command>`: run one heavy command at a time on this box, under a memory cap.
+"""`jass heavy -- <command>`: run heavy commands a few at a time on this box (one on a small box), under a memory cap.
 
 On a small box shared by several agents, a build or test suite that outgrows memory gets the whole agent
 killed, with every background job it had. Wrapped here, the overrun kills only the command: on Linux
 with a systemd user manager it runs in its own scope (its own cgroup) with `MemoryMax`, and everywhere a
-box-wide lock makes the next heavy command wait its turn.
+box-wide lock per slot makes the next heavy command wait its turn.
 
 The lock is held by this wrapper, not by the command: if the wrapper is killed, the lock is free even
 when the command lives on. Handing the lock to the command would let one leftover server block every
@@ -24,6 +24,7 @@ from jass import paths
 from jass.night import probe
 
 MIN_CAP_MB = 2000
+POLL_SECONDS = 0.5
 INSIDE = "JASS_HEAVY"  # set for the command, so a nested `jass heavy` runs straight through
 
 
@@ -36,6 +37,35 @@ def cap_mb(cfg: dict, asked: int | None = None) -> int:
         return int(configured)
     total = probe.memory().get("total_mb", 0)
     return max(MIN_CAP_MB, total // 4) if total else 0  # the same default `jass night check` budgets for
+
+
+def slots(cfg: dict, total_mb: int | None = None) -> int:
+    """How many heavy commands may run together: `night.heavy_slots` of the box config, else one per 4 cores and 16 GB, at least one."""
+    configured = cfg.get("night", {}).get("heavy_slots")
+    if configured is not None:
+        return max(1, int(configured))
+    total = probe.memory().get("total_mb", 0) if total_mb is None else total_mb
+    return max(1, min((os.cpu_count() or 1) // 4, total // 16000))
+
+
+def lock_path(slot: int) -> Path:
+    """Slot 0 keeps the name older versions lock, so both queue together on a box with one slot."""
+    return paths.cache_dir() / ("heavy.lock" if slot == 0 else f"heavy-{slot}.lock")
+
+
+def take_slot(count: int) -> paths.Lock:
+    """A held lock on the first free slot. Polls when all are taken: flock cannot wait for whichever of several frees first."""
+    waiting = False
+    while True:
+        for slot in range(count):
+            lock = paths.Lock(lock_path(slot))
+            if lock.__enter__():
+                return lock
+        if not waiting:
+            running = "another heavy command is" if count == 1 else f"{count} heavy commands are"
+            print(f"jass heavy: {running} running on this box; waiting for a turn.", file=sys.stderr, flush=True)
+            waiting = True
+        time.sleep(POLL_SECONDS)
 
 
 def can_scope() -> bool:
@@ -75,11 +105,7 @@ def run(cfg: dict, command: list[str], asked_mb: int | None = None) -> int:
     mb = cap_mb(cfg, asked_mb)
     unit = f"jass-heavy-{os.getpid()}-{int(time.time())}" if can_scope() else ""
     argv = wrap(command, mb, unit)
-    lock = paths.Lock(paths.cache_dir() / "heavy.lock")
-    if not lock.__enter__():
-        print("jass heavy: another heavy command is running on this box; waiting for it.", file=sys.stderr, flush=True)
-        lock = paths.Lock(paths.cache_dir() / "heavy.lock", wait=True)
-        lock.__enter__()
+    lock = take_slot(slots(cfg))
     try:
         try:
             child = subprocess.Popen(argv, env={**os.environ, INSIDE: "1"})
