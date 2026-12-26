@@ -11,6 +11,7 @@ import time
 
 from jass import logins
 from jass.night import probe
+from jass.night.heavy import slots as heavy_slots
 
 # Memory an agent holds while it reads, edits and runs small commands, and what stays for the system
 # and the T3 server. Measured on a 14 GB Linux box over one night: agent scopes peaked at 1.6 to 2.7 GB,
@@ -107,16 +108,17 @@ def network_rows(net: dict) -> list[tuple]:
     return rows
 
 
-def memory_rows(mem: dict, temp: dict, agents: int, agent_mb: int = AGENT_MB, heavy_mb: int = HEAVY_MB, reserve_mb: int = RESERVE_MB) -> list[tuple]:
-    """Does the planned number of agents fit, with one heavy command running under its cap?"""
+def memory_rows(mem: dict, temp: dict, agents: int, agent_mb: int = AGENT_MB, heavy_mb: int = HEAVY_MB, reserve_mb: int = RESERVE_MB, slots: int = 1) -> list[tuple]:
+    """Does the planned number of agents fit, with a heavy command running under its cap in every slot?"""
     if not mem.get("total_mb"):
         return [("warn", "memory", "could not read memory; count your agents by hand")]
     total = mem["total_mb"]
     in_temp = temp.get("used_mb", 0) if temp.get("in_memory") else 0
     room = total - reserve_mb - in_temp
-    fits = max(0, (room - heavy_mb) // agent_mb)
-    need = agents * agent_mb + heavy_mb
-    sums = f"{agents} agents x {agent_mb} MB + one heavy command at {heavy_mb} MB = {need} MB, against {room} MB ({total} MB less {reserve_mb} MB for the system" \
+    fits = max(0, (room - heavy_mb * slots) // agent_mb)
+    need = agents * agent_mb + heavy_mb * slots
+    heavy = f"one heavy command at {heavy_mb} MB" if slots == 1 else f"{slots} heavy commands at {heavy_mb} MB"
+    sums = f"{agents} agents x {agent_mb} MB + {heavy} = {need} MB, against {room} MB ({total} MB less {reserve_mb} MB for the system" \
            + (f" and {in_temp} MB of temp files held in memory" if in_temp else "") + ")"
     rows = []
     high = mem.get("agents_high_mb")
@@ -245,7 +247,7 @@ def report(cfg: dict, facts: dict, threads: list[dict] | None, problem: str, *, 
         *sleep_rows(facts.get("power", {}), hours),
         *session_rows(facts.get("session", {})),
         *peer_rows(peers),
-        *memory_rows(facts.get("memory", {}), facts.get("temp", {}), planned, int(night.get("agent_mb") or AGENT_MB), heavy or HEAVY_MB, int(night.get("reserve_mb") or RESERVE_MB)),
+        *memory_rows(facts.get("memory", {}), facts.get("temp", {}), planned, int(night.get("agent_mb") or AGENT_MB), heavy or HEAVY_MB, int(night.get("reserve_mb") or RESERVE_MB), heavy_slots(cfg, total)),
         *network_rows(facts.get("network", {})),
         *disk_rows(facts.get("home", {}), facts.get("temp", {})),
         *t3_rows(facts.get("t3", {}), hours, recent_providers(threads)),

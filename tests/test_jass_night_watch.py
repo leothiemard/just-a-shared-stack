@@ -735,6 +735,25 @@ class HeavyTests(Sandbox):
                   "raise SystemExit(heavy.run({'night': {'heavy_mb': 0}}, [sys.executable, '-c', 'raise SystemExit(9)']))", str(paths.STACK)]
         self.assertEqual(heavy.run({"night": {"heavy_mb": 0}}, nested), 9)  # the inner one does not wait for the lock its parent holds
 
+    def test_slots_come_from_the_config_then_the_size_of_the_box(self):
+        for cores, total_mb, expected in ((16, 14436, 1), (10, 65536, 2), (2, 65536, 1), (32, 65536, 4), (10, 0, 1)):
+            with self.subTest(cores=cores, total_mb=total_mb), mock.patch.object(heavy.os, "cpu_count", return_value=cores), \
+                    mock.patch.object(heavy.probe, "memory", return_value={"total_mb": total_mb}):
+                self.assertEqual(heavy.slots({"night": {"heavy_slots": None}}), expected)
+        self.assertEqual(heavy.slots({"night": {"heavy_slots": 3}}), 3)
+        self.assertEqual(heavy.slots({"night": {"heavy_slots": 0}}), 1)
+
+    def test_a_command_takes_a_free_slot_and_waits_when_all_are_taken(self):
+        self.new_box()
+        first, second = heavy.take_slot(2), heavy.take_slot(2)
+        self.assertEqual((first.path, second.path), (heavy.lock_path(0), heavy.lock_path(1)))
+        with mock.patch.object(heavy.time, "sleep", side_effect=lambda _: second.__exit__()) as slept, contextlib.redirect_stderr(io.StringIO()) as err:
+            third = heavy.take_slot(2)
+        self.assertEqual((third.path, slept.call_count), (heavy.lock_path(1), 1))
+        self.assertIn("2 heavy commands are running", err.getvalue())
+        for lock in (first, third):
+            lock.__exit__()
+
     def test_a_second_heavy_command_waits_for_the_first(self):
         from jass import paths
 
@@ -742,7 +761,7 @@ class HeavyTests(Sandbox):
         script = "import sys, time; open(sys.argv[1], 'a').write(sys.argv[2] + ' start\\n'); time.sleep(float(sys.argv[3])); open(sys.argv[1], 'a').write(sys.argv[2] + ' end\\n')"
         env = dict(os.environ)
         launcher = [sys.executable, "-c", "import sys; sys.path.insert(0, sys.argv[1]); from jass.night import heavy; "
-                    "raise SystemExit(heavy.run({'night': {'heavy_mb': 0}}, sys.argv[2:]))", str(paths.STACK)]
+                    "raise SystemExit(heavy.run({'night': {'heavy_mb': 0, 'heavy_slots': 1}}, sys.argv[2:]))", str(paths.STACK)]
         first = subprocess.Popen([*launcher, sys.executable, "-c", script, str(marker), "first", "1.0"], env=env)
         for _ in range(100):
             if marker.exists():

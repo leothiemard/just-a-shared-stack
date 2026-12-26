@@ -37,7 +37,7 @@ jass update --apply                     # pull the stack, relink skills, refresh
 jass doctor                             # health check and always-loaded context size
 jass night check --agents 4             # before leaving agents unattended: will this box last the night?
 jass night watch --thread "Lane A"      # watchdog: resume failed runs, report what needs you
-jass heavy -- npm run check             # one heavy command at a time, under a memory cap
+jass heavy -- npm run check             # heavy commands wait their turn, under a memory cap
 ```
 
 **Add a skill.** Create `skills/<name>/SKILL.md` with `name` and `description` frontmatter, add `<name>` to `skills.json`, commit and push, then run `jass update --apply` on each box.

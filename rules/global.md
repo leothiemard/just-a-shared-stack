@@ -14,6 +14,7 @@ The lore holds notes and lessons for every project and machine; `jass` is its CL
 
 - Stop only a process you started, by its recorded PID or Rex block ID. Never kill by name, path pattern or port alone: that has taken down other projects' servers and a shared database.
 - With `rex` on PATH, long-running processes (dev servers, watchers, log tails) go in a `--focus=false` tab of the project's Rex session. Its label is the main checkout's directory name: `basename "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"`; reuse it from `rex ls` or create it. Outside a Rex pane (T3 threads), pass `-s <label>` to every command. At hand-back, leave needed servers running, name their tabs and close your others.
+- Other threads share this box: run each test suite, build, install, whole-repository type check and browser suite as `jass heavy -- <command>`, which queues it until a slot is free. Waiting can outlast a foreground timeout, so start long ones in the background. Never put a dev server or watcher in a slot: it would hold the slot until it stops.
 - Without Rex, use your own shell; detach (`nohup`, `tmux`) only when asked.
 
 ## Pull requests

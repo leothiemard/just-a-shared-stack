@@ -265,7 +265,7 @@ def parser() -> argparse.ArgumentParser:
     s = actions.add_parser("status", help="one line per thread: working, delegated, background, blocked, failed, stuck, stopped or ended")
     s.add_argument("--thread", action="append", default=[], metavar="NAME", help="default: threads active in the last 24 hours")
 
-    p = command("heavy", cmd_heavy, "Run one heavy command at a time on this box, under a memory cap, so an overrun kills the command and not the agent.")
+    p = command("heavy", cmd_heavy, "Run a heavy command when this box has a free slot, under a memory cap, so an overrun kills the command and not the agent.")
     p.add_argument("--mem", type=int, metavar="MB", help="memory cap (default: night.heavy_mb of the box config, else a quarter of memory; 0 for none)")
     p.add_argument("cmd", nargs=argparse.REMAINDER, metavar="-- command", help="the command and its arguments")
 
