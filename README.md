@@ -38,8 +38,6 @@ jass doctor                             # health check and always-loaded context
 jass night check --agents 4             # before leaving agents unattended: will this box last the night?
 jass night watch --thread "Lane A"      # watchdog: resume failed runs, report what needs you
 jass heavy -- npm run check             # heavy commands wait their turn, under a memory cap
-jass board add shop "<brief>"           # queue a task on Vercel Board; `jass board work` runs it as a T3 thread
-jass board open                         # show the board in a browser, as you (local only)
 ```
 
 **Add a skill.** Create `skills/<name>/SKILL.md` with `name` and `description` frontmatter, add `<name>` to `skills.json`, commit and push, then run `jass update --apply` on each box.
@@ -62,7 +60,6 @@ It clones the stack to `~/Development/just-a-shared-stack` and runs `jass init` 
 | full-stop | "full stop": finish, prove, review and prepare a PR for the user to merge. |
 | catch-up | "catch up": get back into an old thread, or drop its work cleanly when it is no longer needed. |
 | full-send | "full send": the same workflow, with authority to merge after checks and review. |
-| board-queue | Queue self-contained work as Vercel Board tasks that `jass board work` runs as T3 threads. |
 | overnight | Plan, pre-flight, brief and watch agent work that runs unattended, with `jass night` and `jass heavy`. |
 | file-pr | Open a concise PR describing the problem, solution and proof. |
 | babysit-pr | Follow review and CI with the host watcher or the bundled non-T3 watcher. |

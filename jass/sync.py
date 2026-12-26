@@ -95,7 +95,7 @@ FIRST_PUSH_HINT = "The lore remote is empty; nothing was pushed. Publish this lo
 
 
 def run(cfg: dict, timeout: float = 60, quiet: bool = False, first_push: bool = False, before_stop: bool = False) -> int:
-    """`before_stop`: this box is about to stop (a cloud VM after its board worker), so push what its agents recorded
+    """`before_stop`: this box is about to stop (a cloud VM), so push what its agents recorded
     now, or it stays unshared until the box runs again. It waits for another sync instead of skipping (that one may have
     started before the last entries were written) and undoes a rebase that a killed sync left, since nobody fixes the
     lore of a VM by hand; the caller bounds the whole run with `timeout`."""

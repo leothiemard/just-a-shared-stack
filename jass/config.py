@@ -26,25 +26,6 @@ DEFAULTS = {
     # `jass night` and `jass heavy`: memory per agent and held back for the system, and the cap of one heavy command
     # (null: a quarter of this box's memory; 0: no cap), and how many run together (null: one per 4 cores and 16 GB).
     "night": {"agent_mb": 1500, "reserve_mb": 2000, "heavy_mb": None, "heavy_slots": None},
-    # `jass board`: Vercel Board tasks in `<channel>/<project>` run as T3 Code threads on this box. `projects` maps a
-    # project key to its folder here; `base` is the ref a task's worktree starts from ('' for origin's default branch,
-    # 'none' for no worktree); `worker` is the board profile ('' for worker-<box>); provider, model and options pick the
-    # threads' model ('' for the T3 project's default). `task_minutes` fails a task still running after that long (0: no
-    # limit), for boxes that cost money while they run.
-    "board": {
-        "channel": "build", "projects": {}, "worker": "", "workers": 1, "base": "",
-        "provider": "", "model": "", "options": [],
-        "lease_minutes": 10, "poll_seconds": 15, "settle_seconds": 45, "board_poll_seconds": 60, "answer_hours": 24, "stall_minutes": 15,
-        "task_minutes": 0,
-    },
-    # `jass board scale`: one tick wakes stopped cloud VMs of `pool` ({"id", "box"}: the boat id and its box name)
-    # while tasks wait in `channels` (project keys), `per_vm` tasks per VM, and stops the pool at `spend_cap_usd`
-    # counted from `since` (ISO time; '' for each VM's creation). `start_command` starts the worker after a resume.
-    "scale": {
-        "enabled": False, "pool": [], "channels": [], "per_vm": 2, "ttl_minutes": 120, "idle_stop_minutes": 15,
-        "spend_warn_usd": 5, "spend_cap_usd": 8, "since": "", "max_starts_per_day": 30,
-        "start_command": "XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$(id -u)} systemctl --user start jass-board-vm", "boat": "boat",
-    },
 }
 
 
