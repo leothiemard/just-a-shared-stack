@@ -148,7 +148,7 @@ def cmd_night(args) -> int:
         threads, problem = None, str(error)
     facts = probe.collect()
     facts["t3"] = probe.t3(store.parent.parent)
-    facts["logins"] = logins.collect(cfg)
+    facts["logins"] = logins.collect()
     rows = check.report(cfg, facts, threads, problem, hours=args.hours, agents=agents or 1, needs=args.need, peers=args.peer)
     if args.json:
         print(json.dumps([{"status": s, "check": n, "detail": d} for s, n, d in rows], indent=2))
@@ -168,17 +168,6 @@ def cmd_heavy(args) -> int:
     if not command:
         raise JassError("Give the command to run: jass heavy -- npm run check")
     return heavy.run(config.load(), command, args.mem)
-
-
-def cmd_board(args) -> int:
-    from jass import board
-
-    cfg = {} if args.action == "open" else config.load()  # open needs only `vercel login`, not a box config
-    if args.action == "scale":
-        from jass import scale
-
-        return scale.run(cfg, args)
-    return {"work": board.work, "add": board.add, "status": board.status, "report": board.report, "open": board.open_board}[args.action](cfg, args)
 
 
 def parser() -> argparse.ArgumentParser:
@@ -280,49 +269,6 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--mem", type=int, metavar="MB", help="memory cap (default: night.heavy_mb of the box config, else a quarter of memory; 0 for none)")
     p.add_argument("cmd", nargs=argparse.REMAINDER, metavar="-- command", help="the command and its arguments")
 
-    p = command("board", cmd_board, "Vercel Board tasks run as T3 Code threads: queue a task, work the queue on this box, list what is open, report what settled, show the board in a browser.")
-    actions = p.add_subparsers(dest="action", metavar="<action>")
-    actions.required = True
-    w = actions.add_parser("work", help="claim ready tasks for this box's projects and run each as a T3 thread, settling it when the thread is idle. Runs in the foreground")
-    w.add_argument("--project", action="append", metavar="KEY", help="only this project of board.projects; repeatable")
-    w.add_argument("--workers", type=int, help="tasks this box works at once (default: board.workers, 1)")
-    w.add_argument("--once", action="store_true", help="work one task, or none when nothing is ready, then exit")
-    w.add_argument("--wait-minutes", type=float, default=5, help="how long one wait for a ready task lasts before the queue is checked again; a crashed worker's task, whose lease ran out, is picked up at the next check (default 5)")
-    w.add_argument("--idle-exit", type=float, metavar="MINUTES", help="exit once no worker on this box has had a task for this long, so a cloud VM's service can stop the machine (default: never)")
-    w.add_argument("--log", help="log file (default: ~/.cache/jass/board/work-<date>.log)")
-    a = actions.add_parser("add", help="queue a task for a project; prints its id")
-    a.add_argument("project", help="project key, as in board.projects")
-    a.add_argument("text", nargs="?", help="the brief, written for an agent with no memory: what to do, scope, and how to prove it is done (- or nothing: stdin)")
-    a.add_argument("--base", help="ref the worktree starts from, or none (default: board.base)")
-    a.add_argument("--model", help="model slug for the thread; with no --provider, the box's board.provider")
-    a.add_argument("--provider", help="provider instance id for the thread (needs --model)")
-    a.add_argument("--effort", help="reasoning effort level for the thread, such as high; jass passes it as the provider's own option")
-    a.add_argument("--needs", action="append", metavar="ID", help="a task that must complete first; repeatable")
-    a.add_argument("--label", action="append", metavar="K=V", help="extra label; repeatable")
-    a.add_argument("--for", dest="for_profile", metavar="PROFILE", help="only this worker profile may claim it")
-    a.add_argument("--as", dest="as_profile", default="lead", metavar="PROFILE", help="board profile that owns the task (default lead)")
-    s = actions.add_parser("status", help="open tasks with their state and T3 thread")
-    s.add_argument("project", nargs="?", help="project key (default: all)")
-    s.add_argument("--all", action="store_true", help="include completed, failed and canceled tasks")
-    s.add_argument("--as", dest="as_profile", default="lead", metavar="PROFILE")
-    s.add_argument("--json", action="store_true")
-    r = actions.add_parser("report", help="tasks done and failed since a time and tasks stuck now, each with its box, T3 thread and PR links")
-    r.add_argument("project", nargs="?", help="project key (default: all)")
-    r.add_argument("--since", required=True, help="a span back from now (90min, 6h, 2d, 1w) or an ISO time (UTC unless it has an offset)")
-    r.add_argument("--stale-minutes", type=float, default=30, help="a ready task no worker took for this long counts as stuck (default 30)")
-    r.add_argument("--as", dest="as_profile", default="lead", metavar="PROFILE")
-    r.add_argument("--json", action="store_true")
-    sc = actions.add_parser("scale", help="one tick: wake this box's cloud VMs (scale.pool) while tasks wait in scale.channels, stop them all at scale.spend_cap_usd; run it from launchd or cron")
-    mode = sc.add_mutually_exclusive_group()
-    mode.add_argument("--status", action="store_true", help="show the pool, spend, starts today and the last actions; change nothing")
-    mode.add_argument("--off", action="store_true", help="switch scaling off until --on; running VMs are left to stop themselves")
-    mode.add_argument("--on", action="store_true", help="switch scaling back on, after --off or the spend cap")
-    sc.add_argument("--as", dest="as_profile", default="lead", metavar="PROFILE", help="board profile that lists the tasks (default lead)")
-    sc.add_argument("--verbose", action="store_true", help="print what the tick saw and did")
-    o = actions.add_parser("open", help="show the board in a browser, as you, through @vercel/board inspect on 127.0.0.1; runs until Ctrl-C")
-    o.add_argument("--port", type=int, help="port to listen on (default: a free one; 4747 over SSH)")
-    o.add_argument("--no-open", action="store_true", help="print the address instead of opening a browser")
-
     p = command("sync", cmd_sync, "Refresh the box card, commit, pull and push the lore.")
     p.add_argument("--quick", action="store_true", help=argparse.SUPPRESS)  # did nothing but skip the old session export; kept for scripts that pass it
     p.add_argument("--first-push", action="store_true", help="publish this lore to an empty remote; refused once the remote has a branch")
@@ -331,17 +277,7 @@ def parser() -> argparse.ArgumentParser:
 
 
 def parse(argv: list[str] | None) -> argparse.Namespace:
-    """Parse the command line. `jass board add` also takes its brief after options (`add shop --needs 12 "brief"`),
-    which argparse alone refuses for an optional positional."""
-    top = parser()
-    args, extra = top.parse_known_args(argv)
-    if extra:
-        if (getattr(args, "command", None), getattr(args, "action", None)) == ("board", "add") and args.text is None \
-                and len(extra) == 1 and not extra[0].startswith("-"):
-            args.text = extra[0]
-        else:
-            top.error(f"unrecognized arguments: {' '.join(extra)}")
-    return args
+    return parser().parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
